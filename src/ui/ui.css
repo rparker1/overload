@@ -77,13 +77,21 @@
 .steps-track i { display: block; height: 100%; border-radius: 2px; transform-origin: left;
   background: linear-gradient(90deg, rgba(255,74,28,.35), var(--accent-2)); box-shadow: 0 0 12px rgba(255,74,28,.6); }
 .choice { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 10px; font-size: 15px; }
-.intro { align-items: center; justify-content: center; text-align: center; gap: 14px; }
-.intro-overload { position: absolute; top: 50%; left: 50%; width: 340px; height: 340px; margin: -230px 0 0 -170px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,138,80,.95) 0%, rgba(255,74,28,.6) 35%, rgba(255,74,28,0) 70%); filter: blur(10px); }
-.intro-title { position: relative; font-size: 56px; font-weight: 200; letter-spacing: .02em; }
-.intro-title span { display: inline-block; }
+.intro { align-items: center; justify-content: center; text-align: center; gap: 10px; overflow: hidden; }
+.intro-bloom { position: absolute; top: 44%; left: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,138,80,.55) 0%, rgba(255,74,28,.28) 32%, rgba(255,74,28,0) 68%); filter: blur(14px); }
+.intro-stage { position: relative; width: 100%; max-width: 420px; display: grid; justify-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.intro-kg { font-size: 64px; font-weight: 100; line-height: 1; font-variant-numeric: tabular-nums; }
+.intro-kg .u { font-size: 15px; margin-left: 6px; }
+.intro-bar { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 10px rgba(255,74,28,.25)); }
+.intro-title { position: relative; font-size: 46px; font-weight: 200; white-space: nowrap; }
 .intro-sub { position: relative; color: var(--muted); font-size: 15px; }
 .intro-cta { position: absolute; left: 24px; right: 24px; bottom: calc(env(safe-area-inset-bottom) + 32px); width: auto; }
+.intro-embers { position: absolute; inset: 0; pointer-events: none; }
+.intro-embers i { position: absolute; bottom: -8px; width: 3px; height: 3px; border-radius: 50%; background: #FF8A50; box-shadow: 0 0 6px #FF4A1C;
+  opacity: 0; animation: ember linear infinite; }
+@keyframes ember { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: .9 } 100% { transform: translateY(-70vh) translateX(12px); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .intro-embers { display: none; } }
 .datewheel { position: relative; display: grid; grid-template-columns: 0.8fr 1fr 1.2fr; padding: 0 8px; height: 200px; overflow: hidden; }
 .datewheel-band { position: absolute; left: 8px; right: 8px; top: 80px; height: 40px; border-radius: 12px; pointer-events: none;
   background: rgba(255,74,28,.14); border: 1px solid rgba(255,74,28,.45); box-shadow: 0 0 22px rgba(255,74,28,.2); }
@@ -153,3 +161,5 @@
 .bodymap-fig figcaption { font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
 .heat-legend { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
 .heat-legend i { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #26262B, rgb(58,58,64) 2%, rgb(255,159,67) 45%, rgb(255,45,26)); }
+.intro-bar .plate { stroke: rgba(255,138,80,.4); transition: stroke 1s ease, filter 1s ease; }
+.intro-bar.hot .plate { stroke: #FF8A50; filter: drop-shadow(0 0 4px rgba(255,74,28,.7)); }
