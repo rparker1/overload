@@ -12,6 +12,14 @@ test('nothing in the intro or logo uses a CSS filter (backdrop blur on the stati
   expect(filtered).toEqual([])
 })
 
+// The selected item is scaled up, which makes each wheel wider than its column; without these a finger can drag it sideways.
+test('date wheels only scroll up and down', () => {
+  const css = readFileSync(new URL('./ui.css', import.meta.url), 'utf8')
+  const rule = css.match(/\.wheel\s*\{[^}]*\}/)[0]
+  expect(rule).toMatch(/overflow-x:\s*hidden/)
+  expect(rule).toMatch(/touch-action:\s*pan-y/)
+})
+
 // iOS 26 home-screen apps report a viewport ~62pt shorter than the screen, so 100% and fixed bottoms stop above the home bar.
 test('home-screen mode sizes the app and its bottom-anchored parts from the full screen', () => {
   const css = ['./ui.css', './workout.css'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
