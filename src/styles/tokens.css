@@ -1,0 +1,29 @@
+:root {
+  --bg: #09090A;
+  --accent: #FF4A1C;
+  --accent-2: #FF8A50;
+  --text: #F4F4F5;
+  --muted: rgba(244, 244, 245, 0.58);
+  --faint: rgba(244, 244, 245, 0.3);
+  --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03));
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --radius-card: 22px;
+  --font-num: 'Lexend Exa', -apple-system, system-ui, sans-serif;
+  --font-body: 'Lexend', -apple-system, system-ui, sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+input, select { font: inherit; color: inherit; user-select: text; -webkit-user-select: text; }
