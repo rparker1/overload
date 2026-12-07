@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { IconCrown, IconMedal, IconTarget } from '@tabler/icons-react'
 import { workoutReview, type Milestone } from '../domain/achievements'
 import type { Exercise, WeightUnit } from '../domain/types'
-import { fromKg, unitOf } from '../domain/units'
+import { fmtDistance, fromKg, unitOf } from '../domain/units'
 import { useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
 import { useSparks } from '../ui/LevelUp'
@@ -14,7 +14,7 @@ import '../ui/workout.css'
 import { kg } from './common'
 
 const metric = (ex: Exercise, v: number, u: WeightUnit) =>
-  ex.type === 'bodyweight-reps' ? `${v} reps` : ex.type === 'timed' ? `${v} s` : `${Math.round(fromKg(v, u))} ${u} est. max`
+  ex.type === 'distance' ? `${fmtDistance(v, u)} longest distance` : ex.type === 'bodyweight-reps' ? `${v} reps` : ex.type === 'timed' ? `${v} s` : `${Math.round(fromKg(v, u))} ${u} est. max`
 
 const progress = (m: Milestone, u: WeightUnit) =>
   m.kind === 'kg' ? kg(m.best, u) : m.kind === 'bw' ? `${m.best.toFixed(2)} × bodyweight` : m.kind === 'reps' ? `${m.best} reps` : `${m.best} s`
