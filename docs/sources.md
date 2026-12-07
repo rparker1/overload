@@ -32,7 +32,7 @@ Research notes, including sources considered and rejected, were checked on 2026-
   The recoloured drawings in `public/guides/` and the text in `src/data/guides.json` are therefore shared under CC BY-SA 4.0.
 - **Everkinetic drawings kept on wger** — six exercises whose Everkinetic guide has no SVG (chin-up, barbell row, dumbbell shoulder press,
   machine shoulder press, pec deck, cable curl) use Everkinetic's original PNG drawings as hosted by wger: https://wger.de/api/v2/exerciseimage/
-  (image ids 73, 75, 84, 90, 173, 174, 111, 112, 19, 20; machine shoulder press 195, 196 drawn by wger.de in the same style).
+  (image ids 73, 75, 84, 90, 173, 174, 111, 112, 19, 20; machine shoulder press 195, 196 drawn by wger.de in the same style and credited to wger.de in the app).
   Licence: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Changes made: recoloured for a dark background and shrunk by
   `scripts/recolour-png.mjs`; shared on under CC BY-SA 3.0.
 - Other wger images were rejected: user uploads labelled CC BY-SA, but several appear copied from commercial fitness sites.
