@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember — design mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500&family=Lexend+Exa:wght@200;300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<style>
+:root{--or:#FF4A1C;--or2:#FF8A50;--tx:#F4F4F5;--mu:rgba(244,244,245,.58);--fa:rgba(244,244,245,.3)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;padding:44px 28px 60px;font-family:Lexend,system-ui,sans-serif;color:var(--tx);background:#050505;
+  background-image:radial-gradient(55% 38% at 50% 108%,rgba(255,74,28,.38),transparent 70%),radial-gradient(35% 30% at 0% 0%,rgba(255,74,28,.14),transparent 70%)}
+header{display:flex;justify-content:space-between;align-items:center;max-width:1340px;margin:0 auto 44px}
+.logo{display:flex;align-items:center;gap:12px;font-size:28px;font-weight:400}
+.logo b{width:46px;height:46px;border-radius:50%;background:var(--or);display:grid;place-items:center;font-size:24px;box-shadow:0 0 30px rgba(255,74,28,.5)}
+.meta{color:var(--mu);font-weight:300;font-size:17px}.meta span{color:var(--tx);margin-left:14px;padding-left:14px;border-left:1px solid var(--fa)}
+.row{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;max-width:1340px;margin:0 auto}
+.fig{display:flex;flex-direction:column;align-items:center;gap:16px}
+.fig>p{color:var(--mu);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.phone{width:304px;height:648px;border-radius:48px;padding:9px;background:linear-gradient(160deg,#3a3a3c,#141414 40%,#262628);box-shadow:0 40px 90px rgba(0,0,0,.7)}
+.scr{position:relative;height:100%;border-radius:40px;overflow:hidden;background:#09090A;padding:46px 14px 12px;display:flex;flex-direction:column;gap:9px}
+.scr>*{position:relative;z-index:1}
+.blob{position:absolute!important;z-index:0!important;border-radius:50%;background:var(--or);filter:blur(55px);opacity:.5;pointer-events:none}
+.sb{position:absolute!important;top:14px;left:26px;right:22px;display:flex;justify-content:space-between;font-size:12px;font-weight:500}
+.sb i{font-size:13px;margin-left:3px}
+.island{position:absolute!important;top:11px;left:50%;transform:translateX(-50%);width:88px;height:24px;border-radius:14px;background:#000}
+.g{background:linear-gradient(155deg,rgba(255,255,255,.11),rgba(255,255,255,.03));-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+  border:1px solid rgba(255,255,255,.09);border-radius:22px;padding:11px 13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.lb{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mu)}.lb i{font-size:14px}
+.ex{font-family:'Lexend Exa';font-weight:300;letter-spacing:-.03em}
+.h1{font-family:'Lexend Exa';font-weight:300;font-size:21px;line-height:1.15;letter-spacing:-.02em}
+.or{color:var(--or2)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.ib{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:17px}
+.dot{position:relative}.dot:after{content:"";position:absolute;top:8px;right:9px;width:6px;height:6px;border-radius:50%;background:var(--or)}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(140deg,var(--or2),#7a1d06);display:grid;place-items:center;font-size:12px;font-weight:500}
+.ticks{height:9px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.32) 0 1px,transparent 1px 6px)}
+.hatch{background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 1px,transparent 1px 4px)}
+.arrow{position:absolute;top:10px;right:12px;color:var(--mu);font-size:15px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font-size:11px}
+.pill.on{background:var(--or);box-shadow:0 6px 24px rgba(255,74,28,.45)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.nav{margin-top:auto;display:flex;justify-content:space-between;padding:5px;border-radius:999px}
+.nav span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:18px;color:var(--mu);background:rgba(255,255,255,.05)}
+.nav span.on{background:var(--or);color:#fff;box-shadow:0 0 24px rgba(255,74,28,.6)}
+.set{display:grid;grid-template-columns:24px 1fr 1fr 26px;align-items:center;gap:6px;padding:8px 10px;border-radius:16px;font-size:13px}
+.set .n{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:10px;color:var(--mu)}
+.set .ck{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:rgba(255,255,255,.07);color:var(--fa)}
+.set .ck.on{background:var(--or);color:#fff}
+.u{font-size:10px;color:var(--mu);margin-left:2px}
+.band{display:flex;gap:3px;margin-top:8px}.band i{flex:1;height:7px;border-radius:3px;background:rgba(255,255,255,.1)}
+.band i.f{background:rgba(255,74,28,.45)}.band i.on{background:var(--or);box-shadow:0 0 12px rgba(255,74,28,.7)}
+.note{max-width:1340px;margin:40px auto 0;color:var(--fa);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>E</b>Ember</div>
+  <div class="meta">Design mockups<span>Example data</span></div>
+</header>
+
+<div class="row">
+
+<!-- HOME -->
+<div class="fig"><div class="phone"><div class="scr">
+  <div class="island"></div>
+  <div class="sb"><span>09:41</span><span><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+  <div class="blob" style="width:200px;height:200px;top:70px;left:50px;opacity:.55"></div>
+  <div class="blob" style="width:120px;height:120px;bottom:120px;right:-30px;opacity:.25"></div>
+  <div class="top"><div class="av">RP</div><div class="ib g dot" style="padding:0"><i class="ti ti-bell"></i></div></div>
+  <div class="h1">Hello<br>Ross</div>
+  <div style="position:relative;height:150px;display:grid;place-items:center">
+    <svg width="140" height="140" viewBox="0 0 140 140">
+      <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A50"/><stop offset="1" stop-color="#FF2E00"/></linearGradient></defs>
+      <circle cx="70" cy="70" r="60" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="8"/>
+      <circle cx="70" cy="70" r="60" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1" stroke-dasharray="1 5" transform="scale(.82) translate(15.4 15.4)"/>
+      <circle cx="70" cy="70" r="60" fill="none" stroke="url(#rg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="245 377" transform="rotate(-90 70 70)"/>
+      <text x="70" y="74" text-anchor="middle" fill="#F4F4F5" font-family="Lexend Exa" font-weight="200" font-size="44">7</text>
+      <text x="70" y="96" text-anchor="middle" fill="rgba(244,244,245,.58)" font-family="Lexend" font-size="9" letter-spacing="2">LEVEL</text>
+    </svg>
+    <div class="pill g" style="position:absolute;left:0;top:18px;padding:6px 10px"><i class="ti ti-flame or"></i>3 workouts</div>
+    <div class="pill g" style="position:absolute;right:0;bottom:22px;padding:6px 10px"><i class="ti ti-bolt or"></i>+340 XP</div>
+  </div>
+  <div class="g">
+    <div class="lb" style="justify-content:space-between"><span class="lb"><i class="ti ti-sparkles"></i>Level 7 → 8</span><span>65%</span></div>
+    <div style="position:relative;margin:10px 0 6px"><div class="ticks"></div>
+      <div style="position:absolute;left:65%;top:-6px;width:4px;height:21px;border-radius:2px;background:var(--or);box-shadow:0 0 10px var(--or)"></div></div>
+    <div class="lb" style="justify-content:space-between"><span>340 XP</span><span>520 XP</span></div>
+  </div>
+  <div class="two">
+    <div class="g" style="padding:10px 11px">
+      <div class="lb"><i class="ti ti-clock"></i>Sessions</div>
+      <svg width="100%" viewBox="0 0 110 58" style="margin-top:4px">
+        <path d="M10 52 A45 45 0 0 1 100 52" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.2" stroke-dasharray="1 3"/>
+        <path d="M14 50 A41 41 0 0 1 82 21" fill="none" stroke="#FF4A1C" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="55" y1="52" x2="80" y2="27" stroke="#FF4A1C" stroke-width="2" stroke-linecap="round"/><circle cx="55" cy="52" r="3.5" fill="#FF4A1C"/>
+      </svg>
+      <div class="ex" style="font-size:22px">3<span class="u">/ 4 this week</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <div class="g" style="padding:10px 11px;flex:1"><div class="lb"><i class="ti ti-weight"></i>Volume</div><div class="ex" style="font-size:22px;margin-top:6px">12.4<span class="u">t</span></div></div>
+      <div class="g" style="padding:10px 11px;flex:1"><div class="lb"><i class="ti ti-trophy"></i>Best rank</div><div style="font-size:13px;margin-top:6px" class="or">Very good</div><div class="lb">Push-ups</div></div>
+    </div>
+  </div>
+  <div class="nav g"><span class="on"><i class="ti ti-home"></i></span><span><i class="ti ti-barbell"></i></span><span><i class="ti ti-chart-line"></i></span><span><i class="ti ti-trophy"></i></span><span><i class="ti ti-settings"></i></span></div>
+</div></div><p>Home</p></div>
+
+<!-- LOG -->
+<div class="fig"><div class="phone"><div class="scr">
+  <div class="island"></div>
+  <div class="sb"><span>09:41</span><span><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+  <div class="blob" style="width:180px;height:160px;top:150px;right:-40px;opacity:.45"></div>
+  <div class="blob" style="width:140px;height:140px;bottom:90px;left:-40px;opacity:.3"></div>
+  <div class="top"><div><div class="lb">Push day</div><div class="h1" style="font-size:19px;margin-top:2px">Today</div></div>
+    <div class="pill g" style="padding:8px 12px"><i class="ti ti-player-pause or"></i><span class="ex" style="font-size:13px">42:10</span></div></div>
+  <div class="g" style="position:relative">
+    <i class="ti ti-arrow-up-right arrow"></i>
+    <div class="lb"><i class="ti ti-barbell"></i>Bench press</div>
+    <div class="lb" style="margin-top:10px">Suggested today</div>
+    <div class="ex" style="font-size:26px;margin-top:2px">82.5<span class="u">kg</span> <span style="font-size:15px;color:var(--mu)">× 8–12</span></div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px" class="or"><i class="ti ti-trending-up"></i>All sets hit 12 last time → +2.5 kg</div>
+  </div>
+  <div class="g" style="padding:6px;display:flex;flex-direction:column;gap:4px">
+    <div class="set" style="opacity:.55"><span class="n">W</span><span class="ex">40<span class="u">kg</span></span><span class="ex">10<span class="u">reps</span></span><span class="ck"><i class="ti ti-check"></i></span></div>
+    <div class="set" style="background:rgba(255,255,255,.04)"><span class="n">1</span><span class="ex">82.5<span class="u">kg</span></span><span class="ex">11<span class="u">reps</span></span><span class="ck on"><i class="ti ti-check"></i></span></div>
+    <div class="set" style="background:rgba(255,255,255,.04)"><span class="n">2</span><span class="ex">82.5<span class="u">kg</span></span><span class="ex">10<span class="u">reps</span></span><span class="ck on"><i class="ti ti-check"></i></span></div>
+    <div class="set" style="border:1px solid rgba(255,74,28,.5)"><span class="n" style="background:var(--or);color:#fff">3</span><span class="ex">82.5<span class="u">kg</span></span><span class="ex" style="color:var(--fa)">—<span class="u">reps</span></span><span class="ck"><i class="ti ti-check"></i></span></div>
+  </div>
+  <div class="g" style="display:flex;align-items:center;gap:10px;border-color:rgba(255,74,28,.45);box-shadow:0 0 30px rgba(255,74,28,.25),inset 0 1px 0 rgba(255,255,255,.1)">
+    <div class="ib" style="background:var(--or);width:32px;height:32px;font-size:15px"><i class="ti ti-crown"></i></div>
+    <div style="flex:1"><div style="font-size:12px">New best estimated max</div><div class="lb">113 kg · up 1.5 kg</div></div>
+    <div class="ex or" style="font-size:15px">+50<span class="u">XP</span></div>
+  </div>
+  <div class="two">
+    <div class="pill g" style="justify-content:center;padding:11px"><i class="ti ti-plus"></i>Add set</div>
+    <div class="pill g" style="justify-content:center;padding:11px"><i class="ti ti-list-search"></i>Exercise</div>
+  </div>
+  <div class="nav g"><span><i class="ti ti-home"></i></span><span class="on"><i class="ti ti-barbell"></i></span><span><i class="ti ti-chart-line"></i></span><span><i class="ti ti-trophy"></i></span><span><i class="ti ti-settings"></i></span></div>
+</div></div><p>Log</p></div>
+
+<!-- PROGRESS -->
+<div class="fig"><div class="phone"><div class="scr">
+  <div class="island"></div>
+  <div class="sb"><span>09:41</span><span><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+  <div class="blob" style="width:220px;height:140px;top:160px;left:40px;opacity:.4"></div>
+  <div class="top"><div class="h1" style="font-size:19px">Progress</div><div class="ib g" style="padding:0"><i class="ti ti-calendar"></i></div></div>
+  <div class="g" style="padding:5px;display:flex;gap:4px;border-radius:999px">
+    <span class="pill on" style="flex:1;justify-content:center">Bench</span><span class="pill" style="flex:1;justify-content:center;color:var(--mu)">Squat</span><span class="pill" style="flex:1;justify-content:center;color:var(--mu)">Deadlift</span>
+  </div>
+  <div class="g" style="position:relative">
+    <i class="ti ti-arrow-up-right arrow"></i>
+    <div class="lb"><i class="ti ti-activity"></i>Estimated max</div>
+    <div class="ex" style="font-size:30px;margin-top:4px">113<span class="u">kg</span></div>
+    <div class="or" style="font-size:11px">+6.5 kg in 6 weeks</div>
+    <svg width="100%" viewBox="0 0 250 120" style="margin-top:8px">
+      <defs>
+        <linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF4A1C" stop-opacity=".45"/><stop offset="1" stop-color="#FF4A1C" stop-opacity="0"/></linearGradient>
+      </defs>
+      <g stroke="rgba(255,255,255,.07)"><line x1="0" y1="25" x2="250" y2="25"/><line x1="0" y1="55" x2="250" y2="55"/><line x1="0" y1="85" x2="250" y2="85"/></g>
+      <line x1="150" y1="6" x2="150" y2="100" stroke="rgba(255,255,255,.25)" stroke-dasharray="2 3"/>
+      <path d="M4 92 C30 84 50 80 70 70 S110 58 150 48 L150 100 L4 100Z" fill="url(#ar)"/>
+      <path d="M150 48 L246 18 L246 40 L150 52Z" fill="rgba(255,74,28,.18)"/>
+      <path d="M4 92 C30 84 50 80 70 70 S110 58 150 48" fill="none" stroke="#F4F4F5" stroke-width="2"/>
+      <path d="M150 48 L246 29" fill="none" stroke="#FF8A50" stroke-width="2" stroke-dasharray="4 4"/>
+      <g fill="#F4F4F5"><circle cx="4" cy="92" r="2.5"/><circle cx="40" cy="81" r="2.5"/><circle cx="70" cy="70" r="2.5"/><circle cx="110" cy="59" r="2.5"/></g>
+      <circle cx="150" cy="48" r="5" fill="#FF4A1C" stroke="#09090A" stroke-width="2"/>
+      <circle cx="246" cy="29" r="4" fill="none" stroke="#FF8A50" stroke-width="1.5"/>
+      <g fill="rgba(244,244,245,.45)" font-family="Lexend" font-size="8"><text x="2" y="114">Nov</text><text x="140" y="114">Today</text><text x="222" y="114">+8 wk</text></g>
+    </svg>
+  </div>
+  <div class="two">
+    <div class="g"><div class="lb">In 4 weeks</div><div class="ex" style="font-size:20px;margin-top:4px">~115<span class="u">kg</span></div><div class="lb">113–117</div></div>
+    <div class="g"><div class="lb">In 8 weeks</div><div class="ex or" style="font-size:20px;margin-top:4px">~118<span class="u">kg</span></div><div class="lb">114–122</div></div>
+  </div>
+  <div class="g" style="padding:9px 13px">
+    <div class="lb" style="margin-bottom:6px"><i class="ti ti-crown"></i>Records</div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span>Best set</span><span class="ex">82.5 × 11</span></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:var(--mu)"><span>Best volume</span><span class="ex">2,640 kg</span></div>
+  </div>
+  <div class="nav g"><span><i class="ti ti-home"></i></span><span><i class="ti ti-barbell"></i></span><span class="on"><i class="ti ti-chart-line"></i></span><span><i class="ti ti-trophy"></i></span><span><i class="ti ti-settings"></i></span></div>
+</div></div><p>Progress</p></div>
+
+<!-- RANK -->
+<div class="fig"><div class="phone"><div class="scr">
+  <div class="island"></div>
+  <div class="sb"><span>09:41</span><span><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-3"></i></span></div>
+  <div class="blob" style="width:200px;height:180px;top:110px;left:-30px;opacity:.45"></div>
+  <div class="blob" style="width:150px;height:120px;bottom:110px;right:-20px;opacity:.3"></div>
+  <div class="top"><div class="h1" style="font-size:19px">Rank and<br>challenges</div><div class="ib g dot" style="padding:0"><i class="ti ti-bell"></i></div></div>
+  <div style="display:flex;gap:6px">
+    <span class="pill on" style="flex:1;justify-content:center;padding:10px"><i class="ti ti-chart-bar"></i>Rankings</span>
+    <span class="ib g" style="padding:0;width:38px;height:38px"><i class="ti ti-target-arrow"></i></span>
+    <span class="ib g" style="padding:0;width:38px;height:38px"><i class="ti ti-medal"></i></span>
+  </div>
+  <div class="g" style="position:relative">
+    <i class="ti ti-arrow-up-right arrow"></i>
+    <div class="lb"><i class="ti ti-barbell"></i>Bench press</div>
+    <div class="ex" style="font-size:28px;margin-top:4px">Top 62%</div>
+    <div style="display:flex;align-items:center;margin-top:8px;height:18px">
+      <div style="width:38%;height:100%;border-radius:3px 0 0 3px;background:linear-gradient(90deg,rgba(255,74,28,0),#FF4A1C)"></div>
+      <div style="width:3px;height:26px;background:#fff;border-radius:2px;box-shadow:0 0 10px #FF4A1C"></div>
+      <div class="hatch" style="flex:1;height:60%"></div>
+    </div>
+    <div class="lb" style="margin-top:8px">vs competitive powerlifters · 83 kg · estimated</div>
+  </div>
+  <div class="g" style="position:relative">
+    <i class="ti ti-arrow-up-right arrow"></i>
+    <div class="lb"><i class="ti ti-stretching"></i>Push-ups · men 30–39</div>
+    <div class="ex or" style="font-size:22px;margin-top:4px">Very good</div>
+    <div class="band"><i class="f"></i><i class="f"></i><i class="f"></i><i class="on"></i><i></i></div>
+    <div class="lb" style="margin-top:6px;justify-content:space-between"><span>Band rating</span><span>Source cited</span></div>
+  </div>
+  <div class="two">
+    <div class="g" style="padding:10px 11px"><div class="ib" style="background:rgba(255,255,255,.07);width:30px;height:30px;font-size:14px"><i class="ti ti-flame"></i></div>
+      <div class="ex" style="font-size:19px;margin-top:10px;text-align:right">75<span class="u">XP</span></div><div class="lb" style="justify-content:flex-end;text-align:right">Beat last week's volume</div></div>
+    <div class="g" style="padding:10px 11px"><div class="ib" style="background:rgba(255,255,255,.07);width:30px;height:30px;font-size:14px"><i class="ti ti-calendar-check"></i></div>
+      <div class="ex" style="font-size:19px;margin-top:10px;text-align:right">100<span class="u">XP</span></div><div class="lb" style="justify-content:flex-end;text-align:right">Train 4 times</div></div>
+  </div>
+  <div class="nav g"><span><i class="ti ti-home"></i></span><span><i class="ti ti-barbell"></i></span><span><i class="ti ti-chart-line"></i></span><span class="on"><i class="ti ti-trophy"></i></span><span><i class="ti ti-settings"></i></span></div>
+</div></div><p>Rank</p></div>
+
+</div>
+<p class="note">All figures are illustrative. Real rankings appear only once each source is verified.</p>
+</body>
+</html>
