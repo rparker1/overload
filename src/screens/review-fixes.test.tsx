@@ -6,7 +6,6 @@ import * as db from '../data/db'
 import { exportJson } from '../data/backup'
 import { app, profile, s, wo } from '../domain/fixtures'
 import { StoreProvider } from '../state/store'
-import { Log } from './Log'
 import { Progress } from './Progress'
 import { Settings } from './Settings'
 
@@ -17,40 +16,6 @@ beforeEach(async () => {
   await db.saveProfile(profile)
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
-
-const logSquat = async (user: ReturnType<typeof userEvent.setup>, kg: string) => {
-  await user.click(await screen.findByRole('button', { name: 'Squat' }))
-  const w = screen.getByLabelText('Weight (kg)')
-  await user.clear(w); await user.type(w, kg)
-  const r = screen.getByLabelText('Reps')
-  await user.clear(r); await user.type(r, '8')
-  await user.click(screen.getByRole('button', { name: 'Log set' }))
-}
-
-test('a set logged after the app resumes the next day goes on the new day', async () => {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date('2026-12-07T23:50:00'))
-  const user = userEvent.setup()
-  render(<StoreProvider><Log /></StoreProvider>)
-  await screen.findByRole('button', { name: 'Squat' })
-  vi.setSystemTime(new Date('2026-12-08T08:00:00'))
-  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
-  await logSquat(user, '100')
-  expect(await screen.findByText('100 kg × 8')).toBeInTheDocument()
-  expect((await db.loadAll()).workouts.map((w) => w.date)).toEqual(['2026-12-08'])
-}, 15000)
-
-test('only the first set that beats the old best in a session reports a PR', async () => {
-  await db.saveWorkout(wo('2026-11-30', [s('squat', 100, 8)]))
-  const onXp = vi.fn()
-  const user = userEvent.setup()
-  render(<StoreProvider><Log onXp={onXp} /></StoreProvider>)
-  await logSquat(user, '110')
-  await waitFor(() => expect(onXp).toHaveBeenCalledTimes(1))
-  await logSquat(user, '120')
-  await waitFor(() => expect(onXp).toHaveBeenCalledTimes(2))
-  expect(onXp.mock.calls.map((c) => c[1])).toEqual(['Squat', null])
-}, 15000)
 
 test('a past session can be deleted from Progress', async () => {
   await db.saveWorkout(wo('2026-11-23', [s('squat', 100, 8)]))

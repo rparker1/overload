@@ -3,7 +3,7 @@ import * as db from '../data/db'
 import { importJson } from '../data/backup'
 import { dayNumber } from '../domain/predict'
 import { sessionMetric } from '../domain/strength'
-import type { AppData, Exercise, Profile, Workout } from '../domain/types'
+import type { AppData, Exercise, Plan, Profile, Routine, Session, Workout } from '../domain/types'
 import { computeXp, isoWeekStart, levelFor, weeklyChallenges } from '../domain/xp'
 
 export const todayLocal = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in the phone's time zone
@@ -28,7 +28,14 @@ type Store = {
   data: AppData
   today: string
   derived: ReturnType<typeof useDerived>
+  /** The workout in progress (running or paused), if any. */
+  session: Session | null
   actions: {
+    saveRoutine(r: Routine): Promise<void>
+    deleteRoutine(id: string): Promise<void>
+    savePlan(p: Plan): Promise<void>
+    deletePlan(date: string): Promise<void>
+    saveSession(s: Session | null): Promise<void>
     saveWorkout(w: Workout): Promise<void>
     deleteWorkout(id: string): Promise<void>
     saveProfile(p: Profile): Promise<void>
@@ -45,7 +52,8 @@ const EMPTY: AppData = { version: 1, profile: null, exercises: [], workouts: [] 
 export function StoreProvider({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) {
   const [data, setData] = useState<AppData | null>(null)
   const [today, setToday] = useState(todayLocal)
-  useEffect(() => { db.loadAll().then(setData) }, [])
+  const [session, setSession] = useState<Session | null>(null)
+  useEffect(() => { Promise.all([db.loadAll(), db.loadSession()]).then(([d, s]) => { setSession(s); setData(d) }) }, [])
   useEffect(() => {
     // iOS resumes a home-screen app without reloading, so "today" must be re-read on return and after midnight
     const tick = () => setToday(todayLocal())
@@ -59,6 +67,26 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
     list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]
 
   const actions = useMemo<Store['actions']>(() => ({
+    async saveRoutine(r) {
+      await db.saveRoutine(r)
+      setData((d) => d && { ...d, routines: upsert(d.routines ?? [], r) })
+    },
+    async deleteRoutine(id) {
+      await db.deleteRoutine(id)
+      setData((d) => d && { ...d, routines: (d.routines ?? []).filter((r) => r.id !== id) })
+    },
+    async savePlan(p) {
+      await db.savePlan(p)
+      setData((d) => d && { ...d, plans: [...(d.plans ?? []).filter((x) => x.date !== p.date), p] })
+    },
+    async deletePlan(date) {
+      await db.deletePlan(date)
+      setData((d) => d && { ...d, plans: (d.plans ?? []).filter((x) => x.date !== date) })
+    },
+    async saveSession(s) {
+      setSession(s) // first, so ticking feels instant; the write follows
+      await db.saveSession(s)
+    },
     async saveWorkout(w) {
       await db.saveWorkout(w)
       setData((d) => d && { ...d, workouts: upsert(d.workouts, w).sort((a, b) => a.date.localeCompare(b.date)) })
@@ -80,6 +108,7 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
     async importBackup(text) { return importJson(text) },
     async applyBackup(next) {
       await db.replaceAll(next)
+      setSession(null)
       setData(next)
     },
     async markBackedUp() {
@@ -92,7 +121,7 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
     },
   }), [])
 
-  const value = useMemo(() => (data ? { data, today, derived, actions } : null), [data, today, derived, actions])
+  const value = useMemo(() => (data ? { data, today, derived, session, actions } : null), [data, today, derived, session, actions])
   if (!value) return <>{fallback}</>
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

@@ -42,6 +42,12 @@ the home-screen app or clear Safari's website data, it is gone.
 
 Sources, licences and method: [docs/sources.md](docs/sources.md).
 
+## Workouts and routines
+
+The Workout tab shows today's plan (its muscles and exercise count) with a Start button, or a rest day. Below it, a week calendar: tap a day to see what you did or what's planned, or add a workout from scratch or from a routine. Routines are saved workouts (exercises, sets, optional weight and reps) that can repeat on chosen weekdays; a one-off plan for a day replaces the repeat.
+
+Start puts the app into workout mode: a timer, your exercises and sets to tick off. Empty weights and reps are filled from the app's suggestion. The X top right finishes, pauses or deletes the workout. A paused workout shows a Resume bar above the menu and survives closing the app.
+
 ## Body tracking
 
 Bodyweight is tracked from the value you enter at setup. Setup also asks which other measurements you want: waist, chest, arms, thighs, hips, body fat % or BMI (BMI asks for your height once and is worked out from your bodyweight). Change the list in Settings. See the trends under Progress → Body.

@@ -34,6 +34,6 @@ describe('Nav', () => {
   })
   test('current tab is marked', () => {
     render(<Nav tab="log" onChange={() => {}} />)
-    expect(screen.getByRole('button', { name: 'Log' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Workout' })).toHaveAttribute('aria-current', 'page')
   })
 })

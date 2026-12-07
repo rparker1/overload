@@ -1,5 +1,5 @@
 import { HEIGHT_RANGE, MEASURES } from '../domain/body'
-import type { AppData, Exercise, Profile, WorkSet, Workout } from '../domain/types'
+import type { AppData, Exercise, Plan, PlanItem, Profile, Routine, WorkSet, Workout } from '../domain/types'
 
 export class ImportError extends Error {}
 
@@ -52,6 +52,23 @@ function checkWorkout(w: unknown, ids: Set<string>): Workout {
   return w as unknown as Workout
 }
 
+const isItem = (it: unknown, ids: Set<string>): it is PlanItem => isObj(it) && ids.has(it.exerciseId as string) && isNum(it.sets, 1)
+  && (it.kg === undefined || isNum(it.kg)) && (it.reps === undefined || isNum(it.reps))
+
+function checkRoutine(r: unknown, ids: Set<string>): Routine {
+  if (!isObj(r) || !isStr(r.id) || typeof r.name !== 'string' || !Array.isArray(r.items) || !r.items.every((it) => isItem(it, ids))
+    || !Array.isArray(r.repeat) || !r.repeat.every((n) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 7))
+    throw new ImportError(`Routine ${isObj(r) ? String(r.name || r.id) : '?'} in this backup is damaged.`)
+  return r as unknown as Routine
+}
+
+function checkPlan(p: unknown, ids: Set<string>): Plan {
+  if (!isObj(p) || !isDate(p.date) || typeof p.name !== 'string' || !Array.isArray(p.items) || !p.items.every((it) => isItem(it, ids))
+    || (p.routineId !== undefined && !isStr(p.routineId)))
+    throw new ImportError(`The plan for ${isObj(p) ? String(p.date) : '?'} in this backup is damaged.`)
+  return p as unknown as Plan
+}
+
 /** Parse and validate a backup file. Throws ImportError with a message fit to show the user. */
 export function importJson(text: string): AppData {
   let raw: unknown
@@ -60,5 +77,15 @@ export function importJson(text: string): AppData {
   if (raw.version !== 1) throw new ImportError(`This backup is from a different version (${String(raw.version)}) of Overload.`)
   const exercises = raw.exercises.map(checkExercise)
   const ids = new Set(exercises.map((e) => e.id))
-  return { version: 1, profile: checkProfile(raw.profile), exercises, workouts: raw.workouts.map((w) => checkWorkout(w, ids)) }
+  const list = (v: unknown, what: string) => {
+    if (v === undefined) return undefined
+    if (!Array.isArray(v)) throw new ImportError(`The ${what} in this backup are damaged.`)
+    return v
+  }
+  const routines = list(raw.routines, 'routines')?.map((r) => checkRoutine(r, ids))
+  const plans = list(raw.plans, 'plans')?.map((p) => checkPlan(p, ids))
+  return {
+    version: 1, profile: checkProfile(raw.profile), exercises, workouts: raw.workouts.map((w) => checkWorkout(w, ids)),
+    ...(routines ? { routines } : {}), ...(plans ? { plans } : {}),
+  }
 }

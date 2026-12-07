@@ -31,7 +31,7 @@ const NO_GUIDE: Record<string, { primary: string[]; secondary: string[] }> = {
 /** Prime movers the Everkinetic data omits, keyed by guide id so library picks of the same lift get them too. */
 const EXTRA_PRIMARY: Record<string, string[]> = { '0122': ['gluteal'], '0099': ['gluteal'] } // barbell squat, barbell deadlift
 
-function regionsFor(ex: Exercise, guides: Guide[]) {
+export function regionsFor(ex: Exercise, guides: Guide[]) {
   if (NO_GUIDE[ex.id]) return NO_GUIDE[ex.id]
   const g = guides.find((x) => x.id === guideIdFor(ex))
   if (!g) return null
@@ -68,4 +68,11 @@ export function heat(score: number) {
   const [a, ca] = STOPS[i], [b, cb] = STOPS[i + 1]
   const k = (u - a) / (b - a)
   return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * k)).join(', ')})`
+}
+
+/** Body-map region → plain name. */
+export const REGION_NAMES: Record<string, string> = {
+  chest: 'Chest', 'front-deltoids': 'Front delts', 'back-deltoids': 'Rear delts', biceps: 'Biceps', triceps: 'Triceps', forearm: 'Forearms',
+  abs: 'Abs', obliques: 'Obliques', trapezius: 'Traps', 'upper-back': 'Lats', 'lower-back': 'Lower back', gluteal: 'Glutes',
+  quadriceps: 'Quads', hamstring: 'Hamstrings', calves: 'Calves', 'left-soleus': 'Calves', 'right-soleus': 'Calves', adductor: 'Adductors', abductors: 'Abductors',
 }
