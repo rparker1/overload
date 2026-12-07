@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconBarbell, IconCheck, IconTrendingUp, IconX } from '@tabler/icons-react'
 import { newId, useStore } from '../state/store'
 import { sessionMetric } from '../domain/strength'
@@ -25,6 +25,8 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [warmup, setWarmup] = useState(false)
+  const chips = useRef<HTMLDivElement>(null)
+  useEffect(() => { chips.current?.querySelector('.chip.on')?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }, [exId])
 
   useEffect(() => {
     setWeight(suggestion?.kg != null ? String(suggestion.kg) : '')
@@ -41,6 +43,11 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
   const r = Number(reps)
   const valid = (!needsWeight || (weight !== '' && w >= 0 && w <= 1000)) && Number.isInteger(r) && r >= 1 && r <= (timed ? 3600 : 200)
   const sets = todays?.sets.filter((s) => s.exerciseId === ex.id) ?? []
+  const idx = data.exercises.findIndex((e) => e.id === ex.id)
+  const swipe = (dx: number, dy: number) => { // swipe the card sideways to move between exercises
+    const next = data.exercises[idx + (dx < 0 ? 1 : -1)]
+    if (next && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) setExId(next.id)
+  }
 
   const log = async () => {
     if (!valid) return
@@ -67,12 +74,12 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
       <motion.div className="row" variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}>
         <div><div className="lb">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div><h1 className="h1">Today</h1></div>
       </motion.div>
-      <motion.div className="chips" variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}>
+      <motion.div ref={chips} className="chips" variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}>
         {data.exercises.map((e) => (
           <motion.button key={e.id} type="button" className={e.id === ex.id ? 'chip on' : 'chip'} whileTap={{ scale: 0.92 }} onClick={() => setExId(e.id)}>{e.name}</motion.button>
         ))}
       </motion.div>
-      <Glass key={ex.id}>
+      <Glass key={ex.id} style={{ touchAction: 'pan-y' }} onPanEnd={(_, i) => swipe(i.offset.x, i.offset.y)}>
         <div className="lb"><IconBarbell size={15} />{ex.name}</div>
         {suggestion ? (
           <>

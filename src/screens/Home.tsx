@@ -1,4 +1,4 @@
-import { IconBolt, IconClock, IconCloudUpload, IconFlame, IconSparkles, IconTrophy, IconWeight } from '@tabler/icons-react'
+import { IconBolt, IconCalendarWeek, IconClock, IconCloudUpload, IconCrown, IconFlame, IconSparkles, IconTrophy, IconWeight } from '@tabler/icons-react'
 import { motion } from 'motion/react'
 import { useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
@@ -23,6 +23,10 @@ export function Home({ go }: { go: (t: Tab) => void }) {
   const last = data.profile?.lastBackup
   const backupAge = last ? daysBetween(last, today) : null
   const nudge = data.workouts.length > 0 && (backupAge == null || backupAge > 14)
+  const trained = new Set(thisWeek.map((w) => w.date))
+  const days = [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(Date.parse(week) + i * 864e5).toISOString().slice(0, 10))
+  const records = xp.events.filter((e) => e.kind === 'pr').slice(-3).reverse()
+  const shortDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
   return (
     <Screen>
@@ -70,6 +74,25 @@ export function Home({ go }: { go: (t: Tab) => void }) {
           </Glass>
         </div>
       </div>
+      <Glass>
+        <div className="lb"><IconCalendarWeek size={15} />This week</div>
+        <div className="week">
+          {days.map((d) => {
+            const name = new Date(d).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })
+            return (
+              <div key={d} className={`day${trained.has(d) ? ' on' : ''}${d === today ? ' today' : ''}`} aria-label={`${name}, ${trained.has(d) ? 'trained' : 'rest'}`}>
+                <span className="day-dot" />{name[0]}
+              </div>
+            )
+          })}
+        </div>
+      </Glass>
+      <Glass onClick={() => go('progress')}>
+        <div className="lb" style={{ marginBottom: 4 }}><IconCrown size={15} />Recent records</div>
+        {records.length ? records.map((r, i) => (
+          <div key={i} className="list-row"><span>{r.label.replace(/ record$/, '')}</span><span className="lb">{shortDate(r.date)} · <span className="or">+{r.xp} XP</span></span></div>
+        )) : <p className="empty">Beat a previous best to set your first record.</p>}
+      </Glass>
       {nudge && (
         <Glass onClick={() => go('settings')}>
           <div className="row"><span className="lb"><IconCloudUpload size={15} />{backupAge == null ? 'Not backed up yet' : `Last backup ${backupAge} days ago`}</span>

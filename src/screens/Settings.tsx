@@ -124,7 +124,9 @@ export function Settings() {
       </Glass>
       <Glass>
         <div className="lb" style={{ marginBottom: 6 }}>Ranking sources</div>
-        {sources.length ? sources.map((s) => <p key={s.citation} className="empty">{s.citation} ({s.year}){s.url ? ` — ${s.url}` : ''}</p>)
+        {sources.length ? sources.map((s) => s.url
+          ? <a key={s.citation} className="source" href={s.url} target="_blank" rel="noreferrer">{s.citation} ({s.year}) <span>{new URL(s.url).hostname.replace(/^www\./, '')} ↗</span></a>
+          : <p key={s.citation} className="source">{s.citation} ({s.year})</p>)
           : <p className="empty">No verified ranking sources bundled yet.</p>}
       </Glass>
     </Screen>
