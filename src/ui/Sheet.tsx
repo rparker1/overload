@@ -7,12 +7,15 @@ import { spring } from './motion'
 /** Bottom sheet shell shared by the workout screens. */
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   const close = useRef<HTMLButtonElement>(null)
+  const latest = useRef(onClose)
+  latest.current = onClose
+  // mount only: parents re-render every second during a workout, and refocusing would steal the keyboard
   useEffect(() => {
     close.current?.focus()
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') latest.current() }
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
-  }, [onClose])
+  }, [])
   return createPortal(
     <motion.div className="sheet-backdrop" style={{ zIndex: 40 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.div role="dialog" aria-modal="true" aria-label={label} className="sheet glass"

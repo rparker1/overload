@@ -98,7 +98,7 @@ export function ExercisePicker({ mode, exclude = [], onPick, onClose }:
       </div>
       <AnimatePresence>
         {creating != null && <CreateExercise key="create" initialName={creating} submitLabel="Create and add" onClose={() => setCreating(null)}
-          onCreated={(ex) => { setCreating(null); if (mode === 'single') return done([ex]); onPick([ex]); onClose() }} />}
+          onCreated={(ex) => { setCreating(null); done(mode === 'multi' ? [...picked.map((id) => strip(all.find((e) => e.id === id)!)), ex] : [ex]) }} />}
       </AnimatePresence>
     </Sheet>
   )

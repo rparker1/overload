@@ -55,18 +55,23 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
   const done = s.items.reduce((t, it) => t + it.sets.filter((x) => x.done).length, 0)
   const total = s.items.reduce((t, it) => t + it.sets.length, 0)
 
-  const toggle = async (i: number, j: number, ex: Exercise, base: Session = s) => {
-    const set = base.items[i].sets[j]
+  /** Ticks or un-ticks a set and returns the session it saved. Ticking by hand also ends that set's timer. */
+  const toggle = async (i: number, j: number, ex: Exercise, from: Session = s): Promise<Session> => {
+    const set = from.items[i].sets[j]
+    const base = from.timer?.setId === set.id ? { ...from, timer: undefined } : from
     const w = dayWorkout()
     if (set.done) {
       const rest = (w?.sets ?? []).filter((x) => x.id !== set.id)
       if (w) await (rest.length ? actions.saveWorkout({ ...w, sets: rest }) : actions.deleteWorkout(w.id))
-      return save(mapSet(i, j, (x) => ({ ...x, done: false }), base))
+      const n = mapSet(i, j, (x) => ({ ...x, done: false }), base)
+      await save(n)
+      return n
     }
     const ws = tickToWorkSet(set, ex, bw)
     if (!ws) {
       const below = ex.addBodyweight && bw != null && set.kg != null && set.kg < bw
-      return setErrors((e) => ({ ...e, [set.id]: below ? `At least your ${kg(bw, u)} bodyweight` : ex.type === 'distance' ? 'Enter the distance and time first' : 'Enter the weight and reps first' }))
+      setErrors((e) => ({ ...e, [set.id]: below ? `At least your ${kg(bw, u)} bodyweight` : ex.type === 'distance' ? 'Enter the distance and time first' : 'Enter the weight and reps first' }))
+      return from
     }
     setErrors(({ [set.id]: _, ...e }) => e)
     const next: Workout = w ? { ...w, sets: [...w.sets.filter((x) => x.id !== ws.id), ws] } : { id: newId(), date: s.date, sets: [ws] }
@@ -77,8 +82,10 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
     // computeXp pays one PR per exercise per day, so only the first set past the old best reports it
     const pr = !ws.warmup && Number.isFinite(prior) && now != null && now > prior && before <= prior ? ex.name : null
     await actions.saveWorkout(next)
-    await save(mapSet(i, j, (x) => ({ ...x, done: true }), base))
+    const n = mapSet(i, j, (x) => ({ ...x, done: true }), base)
+    await save(n)
     if (!ws.warmup) onXp?.(w?.sets.some((x) => x.done && !x.warmup) ? 10 : 35, pr) // first working set of the day also earns the workout XP
+    return n
   }
 
   const addSet = (i: number) => {
@@ -98,21 +105,28 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
 
   // set timer
   const where = (setId: string) => { for (const [i, it] of s.items.entries()) { const j = it.sets.findIndex((x) => x.id === setId); if (j >= 0) return [i, j] as const } return null }
-  const startFor = (i: number, j: number) => {
+  const startFor = async (i: number, j: number) => {
     primeAudio()
+    firing.current = null
     const set = s.items[i].sets[j], ex = exOf(s.items[i].exerciseId)
-    save({ ...s, timer: startTimer(set.id, ex?.type === 'timed' && set.reps ? set.reps : null, Date.now()) })
+    // only one timer runs: the one already going is logged first
+    const base = s.timer && s.timer.setId !== set.id ? await stopTimer(timerSeconds(s.timer, Date.now())) : s
+    await save({ ...base, timer: startTimer(set.id, ex?.type === 'timed' && set.reps ? set.reps : null, Date.now()) })
   }
-  /** Ends the timer: time sets are logged and ticked; distance sets get the time filled in and wait for the distance. */
-  const stopTimer = async (secs: number) => {
+  /** Ends the timer: time sets are logged and ticked; distance sets get the time filled in and wait for the distance. Returns the session saved. */
+  const stopTimer = async (secs: number): Promise<Session> => {
     const at = s.timer && where(s.timer.setId)
-    if (!at) return save({ ...s, timer: undefined })
+    const cleared = { ...s, timer: undefined }
+    if (!at || s.items[at[0]].sets[at[1]].done) { await save(cleared); return cleared }
     const [i, j] = at, ex = exOf(s.items[i].exerciseId)!
-    const base = mapSet(i, j, (x) => ({ ...x, reps: Math.max(1, secs) }), { ...s, timer: undefined })
+    const base = mapSet(i, j, (x) => ({ ...x, reps: Math.max(1, secs) }), cleared)
     setDrafts(({ [s.items[i].sets[j].id]: _, ...d }) => d)
     await save(base)
-    if (ex.type === 'distance') return (document.querySelector(`[aria-label="${ex.name} set ${j + 1} distance (${distUnit(u)})"]`) as HTMLElement | null)?.focus()
-    await toggle(i, j, ex, base)
+    if (ex.type === 'distance') {
+      (document.querySelector(`[aria-label="${ex.name} set ${j + 1} distance (${distUnit(u)})"]`) as HTMLElement | null)?.focus()
+      return base
+    }
+    return toggle(i, j, ex, base)
   }
   onRender.current = () => {
     if (s.timer && timerDone(s.timer, Date.now()) && firing.current !== s.timer.setId) { firing.current = s.timer.setId; beep(); void stopTimer(s.timer.target!) }
@@ -180,7 +194,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
                           <input aria-label={`${name} distance (${distUnit(u)})`} type="number" inputMode="decimal" min={0} step={0.01} disabled={x.done}
                             value={x.metres != null ? Math.round(fromMetres(x.metres, u) * 100) / 100 : ''}
                             onChange={(e) => { const v = numOrNull(e.target.value); save(mapSet(i, j, (y) => ({ ...y, metres: v == null ? null : Math.round(toMetres(v, u)) }))) }} />
-                          <input aria-label={`${name} time`} inputMode="numeric" placeholder="mm:ss" disabled={x.done}
+                          <input aria-label={`${name} time`} placeholder="mm:ss" disabled={x.done}
                             value={drafts[x.id] ?? (x.reps != null ? fmtDuration(x.reps) : '')}
                             onChange={(e) => { const t = e.target.value; setDrafts((d) => ({ ...d, [x.id]: t })); const v = parseDuration(t); if (v != null || t === '') save(mapSet(i, j, (y) => ({ ...y, reps: v }))) }} />
                         </>

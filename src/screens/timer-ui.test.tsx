@@ -8,6 +8,7 @@ import { profile } from '../domain/fixtures'
 import type { Session, SessionSet } from '../domain/types'
 import { StoreProvider, todayLocal } from '../state/store'
 import { WorkoutMode } from './WorkoutMode'
+import App from '../App'
 
 let now = 0
 beforeEach(async () => {
@@ -69,4 +70,60 @@ test('a run: stopwatch fills the time, distance gives the pace, then tick to sav
   expect(await screen.findByText('5:02 /km')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Complete Treadmill run set 1' }))
   await waitFor(async () => expect(await savedSet()).toMatchObject({ metres: 5000, seconds: 1510, done: true }))
+})
+
+const twoSets = (exerciseId: string, a: SessionSet, b: SessionSet): Session =>
+  ({ date: todayLocal(), name: '', startedAt: now, elapsedMs: 0, runningSince: now, items: [{ exerciseId, sets: [a, b] }] })
+
+test('ticking a set by hand mid-timer ends the timer, so it cannot later un-tick the set', async () => {
+  await db.saveSession(session('plank', set(60)))
+  const user = userEvent.setup()
+  render(<StoreProvider><WorkoutMode /></StoreProvider>)
+  await user.click(await screen.findByRole('button', { name: 'Start timer for Plank set 1' }))
+  now += 30_000
+  await user.click(screen.getByRole('button', { name: 'Complete Plank set 1' }))
+  await waitFor(async () => expect(await savedSet()).toMatchObject({ seconds: 60 }))
+  now += 40_000
+  await new Promise((r) => setTimeout(r, 1200))
+  expect(await savedSet()).toMatchObject({ seconds: 60 })
+  expect(screen.getByRole('button', { name: 'Complete Plank set 1' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('a second timer on the same set still logs when it runs out', async () => {
+  await db.saveSession(session('plank', set(60)))
+  const user = userEvent.setup()
+  render(<StoreProvider><WorkoutMode /></StoreProvider>)
+  await user.click(await screen.findByRole('button', { name: 'Start timer for Plank set 1' }))
+  now += 63_000
+  await waitFor(async () => expect(await savedSet()).toMatchObject({ done: true }), { timeout: 3000 })
+  await user.click(screen.getByRole('button', { name: 'Complete Plank set 1' }))
+  await waitFor(async () => expect(await savedSet()).toBeUndefined())
+  await user.click(await screen.findByRole('button', { name: 'Start timer for Plank set 1' }))
+  now += 63_000
+  await waitFor(async () => expect(await savedSet()).toMatchObject({ seconds: 60, done: true }), { timeout: 3000 })
+})
+
+test('starting a timer on another set logs the running one first', async () => {
+  await db.saveSession(twoSets('plank', set(null), set(null, { id: 's2' })))
+  const user = userEvent.setup()
+  render(<StoreProvider><WorkoutMode /></StoreProvider>)
+  await user.click(await screen.findByRole('button', { name: 'Start timer for Plank set 1' }))
+  now += 43_000
+  await user.click(screen.getByRole('button', { name: 'Start timer for Plank set 2' }))
+  await waitFor(async () => expect(await savedSet()).toMatchObject({ id: 's1', seconds: 40, done: true }))
+  expect(screen.getByRole('timer', { name: 'Plank set 2 timer' })).toBeInTheDocument()
+})
+
+test('the Resume workout bar also resumes a paused set timer', async () => {
+  await db.saveSession(session('plank', set(60), { runningSince: null, elapsedMs: 5000, timer: { setId: 's1', target: 60, elapsedMs: 10_000, runningSince: null } }))
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /Resume workout/ }))
+  await waitFor(async () => expect((await db.loadSession())?.timer?.runningSince).toBe(now))
+})
+
+test('time fields use a keyboard that has a colon', async () => {
+  await db.saveSession(session('treadmill-run', set(null, { metres: null })))
+  render(<StoreProvider><WorkoutMode /></StoreProvider>)
+  expect(await screen.findByLabelText('Treadmill run set 1 time')).not.toHaveAttribute('inputmode', 'numeric')
 })

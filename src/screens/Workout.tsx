@@ -277,7 +277,7 @@ function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => voi
                     <div className="field"><label className="lb" htmlFor={`ed-d-${i}`}>{distUnit(u)}</label>
                       <input id={`ed-d-${i}`} aria-label={`${ex.name} distance (${distUnit(u)})`} type="number" inputMode="decimal" min={0} step={0.1} placeholder="Any" value={r.dist} onChange={(e) => set(i, 'dist', e.target.value)} /></div>
                     <div className="field"><label className="lb" htmlFor={`ed-r-${i}`}>Time</label>
-                      <input id={`ed-r-${i}`} aria-label={`${ex.name} time`} inputMode="numeric" placeholder="Any" value={r.reps} onChange={(e) => set(i, 'reps', e.target.value)} /></div>
+                      <input id={`ed-r-${i}`} aria-label={`${ex.name} time`} placeholder="Any" value={r.reps} onChange={(e) => set(i, 'reps', e.target.value)} /></div>
                   </>
                 ) : (
                   <div className="field"><label className="lb" htmlFor={`ed-r-${i}`}>{repsWord === 'reps' ? 'Reps' : 'Seconds'}</label>

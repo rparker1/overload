@@ -100,3 +100,28 @@ test('Settings creates an exercise linked to a guide drawing', async () => {
   await user.click(within(form).getByRole('button', { name: 'Create exercise' }))
   await waitFor(async () => expect((await db.loadAll()).exercises.find((e) => e.guideId === '0043')).toMatchObject({ type: 'weighted', muscle: 'chest' }))
 })
+
+test('typing in the live-workout picker keeps focus while the clock ticks', async () => {
+  await db.saveSession({ date: todayLocal(), name: '', startedAt: Date.now(), elapsedMs: 0, runningSince: Date.now(), items: [] })
+  const user = userEvent.setup()
+  render(<StoreProvider><WorkoutMode /></StoreProvider>)
+  await user.click(await screen.findByRole('button', { name: 'Add an exercise' }))
+  const search = within(await screen.findByRole('dialog', { name: 'Add an exercise' })).getByLabelText('Search exercises')
+  await user.click(search)
+  await new Promise((r) => setTimeout(r, 1300))
+  expect(search).toHaveFocus()
+})
+
+test('creating an exercise keeps the ones already ticked', async () => {
+  const user = userEvent.setup()
+  const sheet = await openRoutine(user)
+  const picker = await openPicker(user, sheet)
+  await user.click(within(picker).getByRole('button', { name: 'Lat pulldown' }))
+  await user.click(within(picker).getByRole('button', { name: 'Create exercise' }))
+  const form = await screen.findByRole('dialog', { name: 'Create exercise' })
+  await user.type(within(form).getByLabelText('Name'), 'Sled push')
+  await user.click(within(form).getByRole('button', { name: 'Create and add' }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add an exercise' })).not.toBeInTheDocument())
+  expect(within(sheet).getByLabelText('Lat pulldown sets')).toBeInTheDocument()
+  expect(within(sheet).getByLabelText('Sled push sets')).toBeInTheDocument()
+})
