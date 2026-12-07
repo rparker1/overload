@@ -1,4 +1,4 @@
-.app { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+.app { position: relative; height: 100%; overflow: clip; display: flex; flex-direction: column; }
 .blob { position: absolute; border-radius: 50%; background: var(--accent); filter: blur(60px); pointer-events: none; z-index: 0; }
 .screen { position: relative; z-index: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
   padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px); overflow-x: hidden; display: flex; flex-direction: column; gap: 10px; }
@@ -101,3 +101,14 @@
 .rank-tag { font-size: 11px; color: var(--faint); margin-top: 2px; }
 .rank-val { font-size: 18px; white-space: nowrap; }
 .rank-row .band { margin-top: 8px; }
+.levelup { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: rgba(5,5,6,.82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.levelup-glow { position: absolute; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgba(255,106,61,.55), rgba(255,74,28,0) 65%); }
+.levelup-core { position: relative; display: grid; place-items: center; perspective: 600px; }
+.levelup-num { font-size: 72px; font-weight: 200; line-height: 1; }
+.levelup-title { position: relative; font-family: var(--font-num); font-weight: 300; font-size: 26px; }
+.spark { position: absolute; left: 50%; top: 50%; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 10px var(--accent); }
+.xp-floats { position: fixed; z-index: 15; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 96px); display: grid; place-items: center; pointer-events: none; }
+.xp-float { position: absolute; padding: 6px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 14px; box-shadow: 0 0 20px rgba(255,74,28,.6); }
+.pr-banner { position: fixed; z-index: 16; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 10px); display: flex; align-items: center; gap: 12px; max-width: 420px; margin: 0 auto; }
+.pr-icon { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; }

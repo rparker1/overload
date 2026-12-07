@@ -1,5 +1,7 @@
 import { AnimatePresence, MotionConfig } from 'motion/react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { LevelUp } from './ui/LevelUp'
+import { PrBanner, XpFloats, type Banner, type Float } from './ui/Celebrations'
 import { StoreProvider, useStore } from './state/store'
 import { Nav, type Tab } from './ui/Nav'
 import { Welcome } from './screens/Welcome'
@@ -18,8 +20,26 @@ const BLOBS: Record<Tab, { top: string; left: string; size: number; o: number }>
 }
 
 function Shell() {
-  const { data } = useStore()
+  const { data, derived } = useStore()
   const [tab, setTab] = useState<Tab>('home')
+  const [floats, setFloats] = useState<Float[]>([])
+  const [banner, setBanner] = useState<Banner | null>(null)
+  const [levelUp, setLevelUp] = useState<number | null>(null)
+  const prevLevel = useRef(derived.level.level)
+  useEffect(() => {
+    if (derived.level.level > prevLevel.current) setLevelUp(derived.level.level)
+    prevLevel.current = derived.level.level
+  }, [derived.level.level])
+
+  const onXp = (xp: number, pr: string | null) => {
+    const id = Date.now() + Math.random()
+    setFloats((f) => [...f, { id, xp }])
+    setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1300)
+    if (pr) {
+      setBanner({ id, title: pr, xp: 50 })
+      setTimeout(() => setBanner((b) => (b?.id === id ? null : b)), 2800)
+    }
+  }
   const b = BLOBS[data.profile ? tab : 'home']
   return (
     <div className="app">
@@ -29,12 +49,15 @@ function Shell() {
         <>
           <AnimatePresence mode="wait">
             {tab === 'home' && <Home key="home" go={setTab} />}
-            {tab === 'log' && <Log key="log" />}
+            {tab === 'log' && <Log key="log" onXp={onXp} />}
             {tab === 'progress' && <Progress key="progress" />}
             {tab === 'rank' && <Rank key="rank" />}
             {tab === 'settings' && <Settings key="settings" />}
           </AnimatePresence>
           <Nav tab={tab} onChange={setTab} />
+          <XpFloats floats={floats} />
+          <PrBanner banner={banner} />
+          <AnimatePresence>{levelUp != null && <LevelUp key="lvl" level={levelUp} onDone={() => setLevelUp(null)} />}</AnimatePresence>
         </>
       )}
     </div>

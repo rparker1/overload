@@ -51,7 +51,7 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
     const now = sessionMetric(workout, ex, data.profile)
     const pr = !warmup && Number.isFinite(prior) && now != null && now > prior ? ex.name : null
     await actions.saveWorkout(workout)
-    if (!warmup) onXp?.(10, pr)
+    if (!warmup) onXp?.(todays?.sets.some((x) => x.done && !x.warmup) ? 10 : 35, pr) // first working set of the day also earns the workout XP
   }
 
   const remove = async (id: string) => {
