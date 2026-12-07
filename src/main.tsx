@@ -6,6 +6,7 @@ import '@fontsource/lexend/500.css'
 import '@fontsource/lexend-exa/200.css'
 import '@fontsource/lexend-exa/300.css'
 import './styles/tokens.css'
+import './ui/ui.css'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(
