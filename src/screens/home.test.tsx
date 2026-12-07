@@ -24,3 +24,13 @@ test('home shows which days this week were trained and the latest records', asyn
   const card = screen.getByText('Recent records').closest('.glass') as HTMLElement
   expect(within(card).getByText('Squat')).toBeInTheDocument()
 })
+
+test('home shows a muscle fatigue map that lights the muscles trained this week', async () => {
+  await db.saveWorkout(wo(todayLocal(), [s('bench-press', 100, 8)]))
+  const { container } = render(<StoreProvider><Home go={() => {}} /></StoreProvider>)
+  const card = (await screen.findByText('Muscle fatigue')).closest('.glass') as HTMLElement
+  await within(card).findByText(/Chest/)
+  const fill = (r: string) => (container.querySelector(`polygon[data-region="${r}"]`) as SVGElement).style.fill
+  expect(fill('chest')).not.toBe(fill('quadriceps'))
+  expect(container.querySelectorAll('svg[aria-label$="view"]')).toHaveLength(2)
+})

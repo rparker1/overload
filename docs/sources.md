@@ -32,3 +32,9 @@ Research notes, including sources considered and rejected, were checked on 2026-
   The recoloured drawings in `public/guides/` and the text in `src/data/guides.json` are therefore shared under CC BY-SA 4.0.
 - Rejected: free-exercise-db images (scraped from third-party sites, unknown licence); WorkoutX/ExerciseDB/MuscleWiki
   (terms forbid storing or redistributing media, or could not be verified).
+
+## Body map
+
+- **react-body-highlighter 2.0.5** — front and back body outline polygons, split by muscle group.
+  Source: https://github.com/GV79/react-body-highlighter. Licence: MIT (copyright 2020 GV79); notice kept in `src/data/bodymap.ts`.
+  Only the polygon data is used; colouring and layout are Overload's own.

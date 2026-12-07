@@ -146,3 +146,10 @@
 .guide-btn { width: 32px; height: 32px; color: var(--accent-2); background: rgba(255,74,28,.12); border: 1px solid rgba(255,74,28,.35); }
 .suggest { display: grid; gap: 4px; margin-top: 8px; }
 .suggest button { text-align: left; padding: 9px 12px; border-radius: 12px; font-size: 13px; background: rgba(255,255,255,.05); border: 1px solid var(--glass-border); color: var(--text); }
+.bodymap { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 8px; }
+.bodymap-fig { margin: 0; display: grid; justify-items: center; gap: 4px; }
+.bodymap-fig svg { width: 100%; max-width: 130px; height: auto; overflow: visible; }
+.bodymap-fig polygon { stroke: rgba(0,0,0,.55); stroke-width: .35; transition: fill .6s ease; }
+.bodymap-fig figcaption { font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.heat-legend { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.heat-legend i { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #26262B, rgb(58,58,64) 2%, rgb(255,159,67) 45%, rgb(255,45,26)); }

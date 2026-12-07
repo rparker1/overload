@@ -1,5 +1,9 @@
-import { IconBolt, IconCalendarWeek, IconClock, IconCloudUpload, IconCrown, IconFlame, IconSparkles, IconTrophy, IconWeight } from '@tabler/icons-react'
+import { IconBolt, IconCalendarWeek, IconClock, IconCloudUpload, IconCrown, IconFlame, IconStretching, IconSparkles, IconTrophy, IconWeight } from '@tabler/icons-react'
 import { motion } from 'motion/react'
+import { useEffect, useMemo, useState } from 'react'
+import { loadGuides, type Guide } from '../data/guides'
+import { fatigue } from '../domain/fatigue'
+import { BodyMap } from '../ui/BodyMap'
 import { useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
 import { Gauge } from '../ui/Gauge'
@@ -23,6 +27,10 @@ export function Home({ go }: { go: (t: Tab) => void }) {
   const last = data.profile?.lastBackup
   const backupAge = last ? daysBetween(last, today) : null
   const nudge = data.workouts.length > 0 && (backupAge == null || backupAge > 14)
+  const [guides, setGuides] = useState<Guide[]>([])
+  useEffect(() => { loadGuides().then(setGuides) }, [])
+  const scores = useMemo(() => fatigue(data, guides, today), [data, guides, today])
+  const worked = [...new Set([...scores].sort((a, b) => b[1] - a[1]).map(([r]) => REGION_NAMES[r] ?? r))].slice(0, 3)
   const trained = new Set(thisWeek.map((w) => w.date))
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(Date.parse(week) + i * 864e5).toISOString().slice(0, 10))
   const records = xp.events.filter((e) => e.kind === 'pr').slice(-3).reverse()
@@ -87,6 +95,12 @@ export function Home({ go }: { go: (t: Tab) => void }) {
           })}
         </div>
       </Glass>
+      <Glass>
+        <div className="lb"><IconStretching size={15} />Muscle fatigue</div>
+        <BodyMap scores={scores} />
+        <div className="heat-legend"><span>Fresh</span><i /><span>Worked</span></div>
+        <p className="empty" style={{ marginTop: 6 }}>{worked.length ? `Most worked: ${worked.join(', ')}` : 'All fresh. Nothing logged in the last 7 days.'}</p>
+      </Glass>
       <Glass onClick={() => go('progress')}>
         <div className="lb" style={{ marginBottom: 4 }}><IconCrown size={15} />Recent records</div>
         {records.length ? records.map((r, i) => (
@@ -101,4 +115,10 @@ export function Home({ go }: { go: (t: Tab) => void }) {
       )}
     </Screen>
   )
+}
+
+const REGION_NAMES: Record<string, string> = {
+  chest: 'Chest', 'front-deltoids': 'Front delts', 'back-deltoids': 'Rear delts', biceps: 'Biceps', triceps: 'Triceps', forearm: 'Forearms',
+  abs: 'Abs', obliques: 'Obliques', trapezius: 'Traps', 'upper-back': 'Lats', 'lower-back': 'Lower back', gluteal: 'Glutes',
+  quadriceps: 'Quads', hamstring: 'Hamstrings', calves: 'Calves', 'left-soleus': 'Calves', 'right-soleus': 'Calves', adductor: 'Adductors', abductors: 'Abductors',
 }

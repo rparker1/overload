@@ -36,6 +36,8 @@ the home-screen app or clear Safari's website data, it is gone.
   Strength comparisons use competitive powerlifters' tested singles against your *estimated*
   max, so they are a stiff benchmark.
 
+- **Muscle fatigue:** an estimate, not a measurement. Each working set in the last 7 days adds 1 to its main muscles and 0.5 to
+  supporting ones, halving every 2 days; about 10 sets' worth shows fully red. Muscles come from the exercise guides.
 - **Exercise guides:** drawings and instructions from [Everkinetic](https://github.com/everkinetic/data), CC BY-SA 4.0, recoloured for the dark theme.
 
 Sources, licences and method: [docs/sources.md](docs/sources.md).
