@@ -1,0 +1,27 @@
+import { describe, expect, test } from 'vitest'
+import { exportJson, importJson, ImportError } from './backup'
+import { SEED_EXERCISES } from './seed'
+import type { AppData } from '../domain/types'
+
+const data: AppData = {
+  version: 1,
+  profile: { sex: 'female', dob: '1992-04-03', weeklyTarget: 3, bodyweights: [{ date: '2026-11-01', kg: 64 }], lastBackup: '2026-11-30' },
+  exercises: SEED_EXERCISES,
+  workouts: [{ id: 'w1', date: '2026-12-01', sets: [{ id: 's1', exerciseId: 'squat', kg: 80, reps: 8, done: true, warmup: false }] }],
+}
+
+const mutate = (f: (d: any) => void) => { const d = JSON.parse(exportJson(data)); f(d); return JSON.stringify(d) }
+const reason = (text: string) => { try { importJson(text); return 'accepted' } catch (e) { return e instanceof ImportError ? e.message : 'wrong error type' } }
+
+describe('backup', () => {
+  test('round trip keeps everything', () => expect(importJson(exportJson(data))).toEqual(data))
+  test('importJson rejects non-JSON', () => expect(reason('not json')).toMatch(/isn't an Overload backup/))
+  test('importJson rejects another version', () => expect(reason(mutate((d) => { d.version = 2 }))).toMatch(/version/))
+  test('importJson rejects negative kg', () =>
+    expect(reason(mutate((d) => { d.workouts[0].sets[0].kg = -5 }))).toMatch(/set s1/i))
+  test('importJson rejects a set for an unknown exercise', () =>
+    expect(reason(mutate((d) => { d.workouts[0].sets[0].exerciseId = 'ghost' }))).toMatch(/unknown exercise/))
+  test('importJson rejects a bad date', () =>
+    expect(reason(mutate((d) => { d.workouts[0].date = '1st Dec' }))).toMatch(/workout w1/i))
+  test('accepts a null profile', () => expect(reason(mutate((d) => { d.profile = null }))).toBe('accepted'))
+})

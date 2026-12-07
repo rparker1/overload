@@ -1,0 +1,96 @@
+import { motion } from 'motion/react'
+import { useState } from 'react'
+import { IconActivity, IconCrown, IconHistory, IconX } from '@tabler/icons-react'
+import { useStore } from '../state/store'
+import { fitTrend, project } from '../domain/predict'
+import type { Exercise } from '../domain/types'
+import { Glass } from '../ui/Glass'
+import { RollingNumber } from '../ui/RollingNumber'
+import { TrendChart } from '../ui/TrendChart'
+import { spring } from '../ui/motion'
+import { Screen, half } from './common'
+
+const unit = (ex: Exercise) => (ex.type === 'timed' ? 's' : ex.type === 'bodyweight-reps' ? 'reps' : 'kg')
+const metricName = (ex: Exercise) => (ex.type === 'timed' ? 'Best hold' : ex.type === 'bodyweight-reps' ? 'Best set' : 'Estimated max')
+const fmt = (ex: Exercise, v: number) => (unit(ex) === 'kg' ? half(v) : Math.round(v))
+
+export function Progress() {
+  const { data, derived, actions } = useStore()
+  const withData = data.exercises.filter((e) => derived.metricsByExercise.has(e.id))
+  const [exId, setExId] = useState(withData[0]?.id)
+  const ex = withData.find((e) => e.id === exId) ?? withData[0]
+
+  if (!ex) return (
+    <Screen>
+      <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}><h1 className="h1">Progress</h1></motion.div>
+      <Glass><p className="empty">Log a workout and your trends and predictions appear here.</p></Glass>
+    </Screen>
+  )
+
+  const pts = derived.metricsByExercise.get(ex.id)!
+  const trend = fitTrend(pts)
+  const lastDay = pts[pts.length - 1].day
+  const proj = trend ? [28, 56].map((d) => ({ day: lastDay + d, ...project(trend, lastDay + d) })) : []
+  const current = pts[pts.length - 1].value
+  const sixWeeksAgo = pts.find((p) => p.day >= lastDay - 42)!
+  const change = current - sixWeeksAgo.value
+  const best = Math.max(...pts.map((p) => p.value))
+  const shortDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+
+  // removes only this exercise's sets; XP, PRs and levels are derived, so they recompute
+  const removeSession = async (date: string) => {
+    const w = data.workouts.find((x) => x.date === date)
+    if (!w || !confirm(`Delete ${ex.name} on ${shortDate(date)}? This can't be undone.`)) return
+    const rest = w.sets.filter((x) => x.exerciseId !== ex.id)
+    if (rest.length) await actions.saveWorkout({ ...w, sets: rest })
+    else await actions.deleteWorkout(w.id)
+  }
+
+  return (
+    <Screen>
+      <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}><h1 className="h1">Progress</h1></motion.div>
+      <motion.div className="chips" variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}>
+        {withData.map((e) => (
+          <button key={e.id} type="button" className={e.id === ex.id ? 'chip on' : 'chip'} onClick={() => setExId(e.id)}>
+            {e.id === ex.id && <motion.span layoutId="prog-chip" className="chip-pill" transition={spring} />}
+            <span style={{ position: 'relative' }}>{e.name}</span>
+          </button>
+        ))}
+      </motion.div>
+      <Glass key={ex.id}>
+        <div className="lb"><IconActivity size={15} />{metricName(ex)}</div>
+        <div className="num" style={{ fontSize: 34, marginTop: 4 }}><RollingNumber value={fmt(ex, current)} decimals={unit(ex) === 'kg' && fmt(ex, current) % 1 ? 1 : 0} /><span className="u">{unit(ex)}</span></div>
+        {pts.length > 1 && <div className="or" style={{ fontSize: 12 }}>{change >= 0 ? '+' : '−'}{fmt(ex, Math.abs(change))} {unit(ex)} since {new Date(sixWeeksAgo.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>}
+        <div style={{ marginTop: 10 }}><TrendChart history={pts} projection={proj} /></div>
+      </Glass>
+      {trend ? (
+        <div className="two">
+          {proj.map((p, i) => (
+            <Glass key={p.day}>
+              <div className="lb">In {i ? 8 : 4} weeks</div>
+              <div className={`num${i ? ' or' : ''}`} style={{ fontSize: 22, marginTop: 4 }}>~{fmt(ex, p.mid)}<span className="u">{unit(ex)}</span></div>
+              <div className="lb">{fmt(ex, Math.max(0, p.lo))}–{fmt(ex, p.hi)}</div>
+            </Glass>
+          ))}
+        </div>
+      ) : (
+        <Glass><div className="lb">Prediction</div><p className="empty" style={{ marginTop: 4 }}>Not enough data yet. Needs 4 sessions spread over at least 2 weeks.</p></Glass>
+      )}
+      <Glass>
+        <div className="lb" style={{ marginBottom: 6 }}><IconCrown size={15} />Records</div>
+        <div className="list-row"><span>Best {metricName(ex).toLowerCase()}</span><span className="num">{fmt(ex, best)} {unit(ex)}</span></div>
+        <div className="list-row" style={{ color: 'var(--muted)' }}><span>Sessions logged</span><span className="num">{pts.length}</span></div>
+      </Glass>
+      <Glass>
+        <div className="lb" style={{ marginBottom: 6 }}><IconHistory size={15} />Sessions</div>
+        {[...pts].reverse().map((p) => (
+          <div key={p.date} className="list-row">
+            <span>{shortDate(p.date)}</span>
+            <span className="row" style={{ gap: 8 }}><span className="num">{fmt(ex, p.value)} {unit(ex)}</span>
+              <button type="button" className="icon-btn" aria-label={`Delete ${ex.name} on ${shortDate(p.date)}`} onClick={() => removeSession(p.date)}><IconX size={16} /></button></span>
+          </div>
+        ))}
+      </Glass>
+    </Screen>
+  )
+}

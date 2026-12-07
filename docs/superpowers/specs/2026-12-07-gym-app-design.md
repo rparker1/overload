@@ -12,7 +12,7 @@ men aged 30–39"). Single user — Ross — on his iPhone, launched from the ho
 Look and feel: the two "Rift" reference mockups — near-black background, one orange accent
 (about `#FF4A1C`), large numerals, rounded dark cards, pill-shaped bottom nav, tick-mark
 progress bars, semicircle gauge. **Style only**: the Rift name and logo belong to another
-designer and are not used. Working name: **Ember** (builder's call; trivially renamed).
+designer and are not used. Working name: **Overload** (builder's call; trivially renamed).
 
 ## Goals
 
@@ -161,7 +161,7 @@ Reference build: `design/mockups.html` (four screens). The app must match it.
 
 Choreography is the builder's call within these rules; the moments below are required.
 
-- **Welcome (first launch, no profile yet):** dark screen, an orange ember glows up from a
+- **Welcome (first launch, no profile yet):** dark screen, an orange overload glows up from a
   point and blooms behind the logo; the name fades up letter by letter; then a three-step
   profile setup (sex → date of birth → bodyweight) whose cards slide and morph between
   steps; it ends with the level ring drawing itself in at "Level 1".
@@ -174,7 +174,7 @@ Choreography is the builder's call within these rules; the moments below are req
   "+10 XP" floats up and fades. A personal record pulses the card's glow and drops a
   "+50 XP" banner from the top.
 - **Level up:** full-screen moment — ring completes, the level number flips over, a short
-  burst of ember particles; tap to dismiss.
+  burst of overload particles; tap to dismiss.
 - **Every button** has press feedback.
 - **Rules:** animate only `transform` and `opacity` (never the blur itself) so it holds
   60 fps on iPhone; if the phone's "Reduce Motion" setting is on, everything becomes short

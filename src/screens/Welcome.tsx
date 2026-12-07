@@ -1,0 +1,83 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { useState } from 'react'
+import { IconArrowRight, IconGenderFemale, IconGenderMale } from '@tabler/icons-react'
+import { useStore, todayLocal } from '../state/store'
+import { Glass } from '../ui/Glass'
+import { spring } from '../ui/motion'
+import type { Sex } from '../domain/types'
+import { WelcomeIntro } from './WelcomeIntro'
+import { DateWheel } from '../ui/DateWheel'
+
+type Step = 'intro' | 'sex' | 'dob' | 'bw'
+const ORDER: Step[] = ['intro', 'sex', 'dob', 'bw']
+
+export function Welcome() {
+  const { actions } = useStore()
+  const [step, setStep] = useState<Step>('intro')
+  const [sex, setSex] = useState<Sex | null>(null)
+  const [dob, setDob] = useState(`${new Date().getFullYear() - 30}-01-01`)
+  const [bw, setBw] = useState('')
+  const dobOk = /^\d{4}-\d{2}-\d{2}$/.test(dob) && dob < todayLocal() && dob > '1900-01-01'
+  const bwNum = Number(bw)
+  const bwOk = bwNum >= 25 && bwNum <= 350
+
+  const finish = () => {
+    if (!sex || !dobOk || !bwOk) return
+    actions.saveProfile({ sex, dob, weeklyTarget: 3, bodyweights: [{ date: todayLocal(), kg: bwNum }] })
+  }
+
+  if (step === 'intro') return <WelcomeIntro onStart={() => setStep('sex')} />
+
+  const n = ORDER.indexOf(step)
+  return (
+    <main className="screen welcome">
+      <div className="steps">
+        <div className="steps-track" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={3} aria-valuenow={n}>
+          <motion.i initial={false} animate={{ scaleX: n / 3 }} transition={{ type: 'spring', stiffness: 120, damping: 22 }} />
+        </div>
+        <span className="lb">Step {n} of 3</span>
+      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={step} className="welcome-step"
+          initial={{ opacity: 0, x: 40, scale: 0.96 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -40, scale: 0.96 }} transition={spring}>
+          {step === 'sex' && (
+            <>
+              <h1 className="h1">Who's training?</h1>
+              <p className="empty">Used only to pick the right comparison tables. Stays on this phone.</p>
+              <div className="two">
+                {(['male', 'female'] as const).map((s) => (
+                  <motion.button key={s} type="button" className={`glass choice${sex === s ? ' glass-glow' : ''}`} whileTap={{ scale: 0.95 }}
+                    onClick={() => { setSex(s); setStep('dob') }}>
+                    {s === 'male' ? <IconGenderMale size={28} stroke={1.4} /> : <IconGenderFemale size={28} stroke={1.4} />}
+                    <span>{s === 'male' ? 'Male' : 'Female'}</span>
+                  </motion.button>
+                ))}
+              </div>
+            </>
+          )}
+          {step === 'dob' && (
+            <>
+              <h1 className="h1">When were you born?</h1>
+              <p className="empty">Age bands decide which norms you're compared with.</p>
+              <DateWheel label="Date of birth" value={dob} onChange={setDob} />
+              <motion.button type="button" className="btn-primary" whileTap={{ scale: 0.96 }} disabled={!dobOk} style={{ opacity: dobOk ? 1 : 0.4 }}
+                onClick={() => dobOk && setStep('bw')}>Continue <IconArrowRight size={16} /></motion.button>
+            </>
+          )}
+          {step === 'bw' && (
+            <>
+              <h1 className="h1">And your bodyweight?</h1>
+              <p className="empty">Needed for pull-ups, dips and weight-class rankings. Update it any time.</p>
+              <Glass className="field" initial={false}>
+                <label htmlFor="bw" className="lb">Bodyweight (kg)</label>
+                <input id="bw" type="number" inputMode="decimal" min={25} max={350} step={0.1} value={bw} onChange={(e) => setBw(e.target.value)} />
+              </Glass>
+              <motion.button type="button" className="btn-primary" whileTap={{ scale: 0.96 }} disabled={!bwOk} style={{ opacity: bwOk ? 1 : 0.4 }}
+                onClick={finish}>Start</motion.button>
+            </>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </main>
+  )
+}
