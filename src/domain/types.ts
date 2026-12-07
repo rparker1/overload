@@ -18,7 +18,9 @@ export interface Profile {
 export type MeasureKey = 'waist' | 'chest' | 'arms' | 'thighs' | 'hips' | 'bodyFat'
 export type TrackKey = MeasureKey | 'bmi'
 
-export type ExerciseType = 'weighted' | 'bodyweight-reps' | 'timed'
+export type ExerciseType = 'weighted' | 'bodyweight-reps' | 'timed' | 'distance'
+export type Muscle = 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'quads' | 'hamstrings' | 'glutes' | 'calves' | 'core' | 'full-body' | 'cardio'
+export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'cardio-machine' | 'none'
 
 export interface Exercise {
   id: string
@@ -30,6 +32,10 @@ export interface Exercise {
   incrementKg: number
   /** Everkinetic guide id, e.g. '0042' */
   guideId?: string
+  muscle?: Muscle
+  equipment?: Equipment
+  /** Icon shown when there is no drawing */
+  icon?: string
 }
 
 export interface WorkSet {
@@ -38,6 +44,8 @@ export interface WorkSet {
   kg: number // for addBodyweight exercises: the added weight only
   reps: number
   seconds?: number
+  /** distance exercises: time is in `seconds` */
+  metres?: number
   done: boolean
   warmup: boolean
 }
@@ -58,14 +66,14 @@ export interface AppData {
 }
 
 /** One exercise in a routine or plan. `kg` is what the user sees (total weight for pull-ups and dips); `reps` is seconds for timed exercises. */
-export interface PlanItem { exerciseId: string; sets: number; kg?: number; reps?: number }
+export interface PlanItem { exerciseId: string; sets: number; kg?: number; reps?: number; metres?: number }
 /** `repeat`: ISO weekdays, 1 = Monday. */
 export interface Routine { id: string; name: string; items: PlanItem[]; repeat: number[] }
 /** One-off plan for a date; beats a repeating routine. Empty `items` = rest day. */
 export interface Plan { date: string; name: string; items: PlanItem[]; routineId?: string }
 
-/** `kg` as shown (total for bodyweight lifts); `reps` holds seconds for timed exercises. */
-export interface SessionSet { id: string; kg: number | null; reps: number | null; warmup: boolean; done: boolean }
+/** `kg` as shown (total for bodyweight lifts); `reps` holds seconds for timed and distance exercises. */
+export interface SessionSet { id: string; kg: number | null; reps: number | null; metres?: number | null; warmup: boolean; done: boolean }
 /** A workout in progress. Open while `runningSince` is set; paused when it is null. */
 export interface Session {
   date: string

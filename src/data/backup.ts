@@ -30,8 +30,9 @@ function checkProfile(p: unknown): Profile | null {
 }
 
 function checkExercise(e: unknown): Exercise {
-  if (!isObj(e) || !isStr(e.id) || !isStr(e.name) || !['weighted', 'bodyweight-reps', 'timed'].includes(e.type as string)
-    || !isNum(e.repMin) || !isNum(e.repMax) || !isNum(e.incrementKg) || (e.guideId !== undefined && !isStr(e.guideId)))
+  if (!isObj(e) || !isStr(e.id) || !isStr(e.name) || !['weighted', 'bodyweight-reps', 'timed', 'distance'].includes(e.type as string)
+    || !isNum(e.repMin) || !isNum(e.repMax) || !isNum(e.incrementKg)
+    || (['guideId', 'muscle', 'equipment', 'icon'] as const).some((k) => e[k] !== undefined && !isStr(e[k])))
     throw new ImportError(`Exercise ${isObj(e) ? String(e.id) : '?'} in this backup is damaged.`)
   return e as unknown as Exercise
 }
@@ -39,7 +40,7 @@ function checkExercise(e: unknown): Exercise {
 function checkSet(s: unknown, ids: Set<string>): WorkSet {
   const id = isObj(s) ? String(s.id) : '?'
   if (!isObj(s) || !isStr(s.id) || !isNum(s.kg) || !isNum(s.reps) || typeof s.done !== 'boolean' || typeof s.warmup !== 'boolean'
-    || (s.seconds !== undefined && !isNum(s.seconds)))
+    || (s.seconds !== undefined && !isNum(s.seconds)) || (s.metres !== undefined && !isNum(s.metres)))
     throw new ImportError(`Set ${id} in this backup is damaged.`)
   if (!ids.has(s.exerciseId as string)) throw new ImportError(`Set ${id} refers to an unknown exercise.`)
   return s as unknown as WorkSet
@@ -53,7 +54,7 @@ function checkWorkout(w: unknown, ids: Set<string>): Workout {
 }
 
 const isItem = (it: unknown, ids: Set<string>): it is PlanItem => isObj(it) && ids.has(it.exerciseId as string) && isNum(it.sets, 1)
-  && (it.kg === undefined || isNum(it.kg)) && (it.reps === undefined || isNum(it.reps))
+  && (it.kg === undefined || isNum(it.kg)) && (it.reps === undefined || isNum(it.reps)) && (it.metres === undefined || isNum(it.metres))
 
 function checkRoutine(r: unknown, ids: Set<string>): Routine {
   if (!isObj(r) || !isStr(r.id) || typeof r.name !== 'string' || !Array.isArray(r.items) || !r.items.every((it) => isItem(it, ids))
