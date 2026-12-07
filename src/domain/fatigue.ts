@@ -28,12 +28,15 @@ const NO_GUIDE: Record<string, { primary: string[]; secondary: string[] }> = {
   plank: { primary: ['abs'], secondary: ['obliques', 'lower-back'] },
 }
 
+/** Prime movers the Everkinetic data omits, keyed by guide id so library picks of the same lift get them too. */
+const EXTRA_PRIMARY: Record<string, string[]> = { '0122': ['gluteal'], '0099': ['gluteal'] } // barbell squat, barbell deadlift
+
 function regionsFor(ex: Exercise, guides: Guide[]) {
   if (NO_GUIDE[ex.id]) return NO_GUIDE[ex.id]
   const g = guides.find((x) => x.id === guideIdFor(ex))
   if (!g) return null
   const map = (ms: string[]) => [...new Set(ms.flatMap((m) => REGIONS[m] ?? []))]
-  return { primary: map(g.primary), secondary: map(g.secondary) }
+  return { primary: [...map(g.primary), ...(EXTRA_PRIMARY[g.id] ?? [])], secondary: map(g.secondary) }
 }
 
 export function fatigue(d: AppData, guides: Guide[], today: string): Map<string, number> {

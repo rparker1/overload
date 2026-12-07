@@ -41,3 +41,8 @@ test('heat goes from the resting colour to red as fatigue rises', () => {
   expect(heat(0.1)).not.toBe(heat(10))
   expect(heat(10)).toBe(heat(100)) // capped
 })
+
+test('squat and deadlift count fully for the glutes, which the guide data leaves out', () => {
+  const f = fatigue(app([wo(T, [s('squat', 100, 8), s('deadlift', 140, 5)])]), G, T)
+  expect(f.get('gluteal')).toBe(2)
+})
