@@ -8,6 +8,7 @@ import { bodyweightOn, workingSets } from '../domain/strength'
 import type { Exercise, PlanItem, Routine, WeightUnit } from '../domain/types'
 import { distUnit, fmtDuration, fromMetres, inputWeight, parseDuration, toKg, toMetres, unitOf } from '../domain/units'
 import { isoWeekStart } from '../domain/xp'
+import { resumeSession } from '../domain/timer'
 import { newId, useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
 import { spring } from '../ui/motion'
@@ -59,7 +60,7 @@ export function Workout() {
             <h2>{session.name || 'Workout'}</h2>
             <p className="empty">Paused at {clock(elapsed(session, Date.now()))}.</p>
             <motion.button type="button" className="btn-primary" style={{ marginTop: 14 }} whileTap={{ scale: 0.96 }}
-              onClick={() => actions.saveSession({ ...session, runningSince: Date.now() })}><IconPlayerPlayFilled size={15} /> Resume</motion.button>
+              onClick={() => actions.saveSession(resumeSession(session, Date.now()))}><IconPlayerPlayFilled size={15} /> Resume</motion.button>
           </>
         ) : planned ? (
           <>

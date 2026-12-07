@@ -84,4 +84,8 @@ export interface Session {
   elapsedMs: number
   runningSince: number | null
   items: { exerciseId: string; sets: SessionSet[] }[]
+  /** The set timer, if one is running. Same clock shape as the session's: banked ms plus a running stretch. */
+  timer?: SetTimer
 }
+/** `target` in seconds: counts down to it; null counts up. The first READY_MS are a get-ready and don't count. */
+export interface SetTimer { setId: string; target: number | null; elapsedMs: number; runningSince: number | null }
