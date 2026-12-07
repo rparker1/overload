@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { IconBarbell, IconCheck, IconTrendingUp, IconX } from '@tabler/icons-react'
+import { IconBarbell, IconBook2, IconCheck, IconTrendingUp, IconX } from '@tabler/icons-react'
+import { guideIdFor } from '../data/guides'
+import { GuideSheet } from '../ui/GuideSheet'
 import { newId, useStore } from '../state/store'
 import { sessionMetric } from '../domain/strength'
 import { suggestNext } from '../domain/suggest'
@@ -26,6 +28,7 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
   const [reps, setReps] = useState('')
   const [warmup, setWarmup] = useState(false)
   const chips = useRef<HTMLDivElement>(null)
+  const [guideOpen, setGuideOpen] = useState(false)
   useEffect(() => { chips.current?.querySelector('.chip.on')?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }, [exId])
 
   useEffect(() => {
@@ -80,7 +83,10 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
         ))}
       </motion.div>
       <Glass key={ex.id} style={{ touchAction: 'pan-y' }} onPanEnd={(_, i) => swipe(i.offset.x, i.offset.y)}>
-        <div className="lb"><IconBarbell size={15} />{ex.name}</div>
+        <div className="row">
+          <div className="lb"><IconBarbell size={15} />{ex.name}</div>
+          {guideIdFor(ex) && <button type="button" className="icon-btn guide-btn" aria-label={`How to do ${ex.name}`} onClick={() => setGuideOpen(true)}><IconBook2 size={16} /></button>}
+        </div>
         {suggestion ? (
           <>
             <div className="lb" style={{ marginTop: 10 }}>Suggested today</div>
@@ -125,6 +131,7 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
           </AnimatePresence>
         </Glass>
       )}
+      <AnimatePresence>{guideOpen && guideIdFor(ex) && <GuideSheet guideId={guideIdFor(ex)!} onClose={() => setGuideOpen(false)} />}</AnimatePresence>
     </Screen>
   )
 }

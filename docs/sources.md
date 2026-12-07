@@ -22,3 +22,13 @@ Research notes, including sources considered and rejected, were checked on 2026-
 - US Army Fitness Test push-up points: a scoring scale, not a population distribution.
 - ACSM, Cooper Institute, YMCA push-up tables: not readable from a primary source.
 - "Percentile" tables on fitness websites: estimated from band boundaries, not measured.
+
+## Exercise guides
+
+- **Everkinetic exercise data** — illustrations (start and end poses) and step-by-step instructions for 289 exercises.
+  Source: https://github.com/everkinetic/data (`dist/`, last updated February 2022).
+  Licence: Creative Commons Attribution-ShareAlike 4.0 (https://github.com/everkinetic/data/blob/main/LICENSE.md).
+  Changes made: drawings recoloured for a dark background (white sheet removed, lines lightened) by `scripts/build-guides.mjs`.
+  The recoloured drawings in `public/guides/` and the text in `src/data/guides.json` are therefore shared under CC BY-SA 4.0.
+- Rejected: free-exercise-db images (scraped from third-party sites, unknown licence); WorkoutX/ExerciseDB/MuscleWiki
+  (terms forbid storing or redistributing media, or could not be verified).

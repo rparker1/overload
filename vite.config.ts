@@ -10,7 +10,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
+        // 11 MB of exercise drawings: fetch on first view and keep, rather than download all at install
+        globIgnores: ['guides/**'],
+        runtimeCaching: [{ urlPattern: /\/guides\/[^/]+\.svg$/, handler: 'CacheFirst', options: { cacheName: 'guides', expiration: { maxEntries: 600 } } }],
+      },
       manifest: {
         name: 'Overload',
         short_name: 'Overload',

@@ -36,6 +36,8 @@ the home-screen app or clear Safari's website data, it is gone.
   Strength comparisons use competitive powerlifters' tested singles against your *estimated*
   max, so they are a stiff benchmark.
 
+- **Exercise guides:** drawings and instructions from [Everkinetic](https://github.com/everkinetic/data), CC BY-SA 4.0, recoloured for the dark theme.
+
 Sources, licences and method: [docs/sources.md](docs/sources.md).
 
 ## Develop
@@ -48,6 +50,12 @@ npm run build
 ```
 
 Pushing to `main` deploys to GitHub Pages via `.github/workflows/pages.yml`.
+
+Exercise guides are generated from a checkout of `everkinetic/data`:
+
+```bash
+node scripts/build-guides.mjs path/to/everkinetic/dist   # writes src/data/guides.json and public/guides/
+```
 
 Ranking tables for strength lifts are generated from the OpenPowerlifting bulk CSV:
 

@@ -18,6 +18,8 @@ export interface Exercise {
   repMin: number
   repMax: number
   incrementKg: number
+  /** Everkinetic guide id, e.g. '0042' */
+  guideId?: string
 }
 
 export interface WorkSet {
