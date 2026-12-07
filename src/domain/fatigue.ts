@@ -1,6 +1,6 @@
 import { guideIdFor, type Guide } from '../data/guides'
 import { dayNumber } from './predict'
-import type { AppData, Exercise } from './types'
+import type { AppData, Exercise, Muscle } from './types'
 
 /**
  * A training-load estimate, not a physiological measure: each working set in the last week adds 1 to its primary
@@ -31,10 +31,19 @@ const NO_GUIDE: Record<string, { primary: string[]; secondary: string[] }> = {
 /** Prime movers the Everkinetic data omits, keyed by guide id so library picks of the same lift get them too. */
 const EXTRA_PRIMARY: Record<string, string[]> = { '0122': ['gluteal'], '0099': ['gluteal'] } // barbell squat, barbell deadlift
 
+/** Fallback for exercises with no guide: the body part chosen for them. Cardio and full-body light nothing. */
+const MUSCLE_REGIONS: Partial<Record<Muscle, string[]>> = {
+  chest: ['chest'], back: ['upper-back'], shoulders: ['front-deltoids', 'back-deltoids'], biceps: ['biceps'], triceps: ['triceps'],
+  quads: ['quadriceps'], hamstrings: ['hamstring'], glutes: ['gluteal'], calves: ['calves'], core: ['abs', 'obliques'],
+}
+
 export function regionsFor(ex: Exercise, guides: Guide[]) {
   if (NO_GUIDE[ex.id]) return NO_GUIDE[ex.id]
   const g = guides.find((x) => x.id === guideIdFor(ex))
-  if (!g) return null
+  if (!g) {
+    const own = ex.muscle && MUSCLE_REGIONS[ex.muscle]
+    return own ? { primary: own, secondary: [] } : null
+  }
   const map = (ms: string[]) => [...new Set(ms.flatMap((m) => REGIONS[m] ?? []))]
   return { primary: [...map(g.primary), ...(EXTRA_PRIMARY[g.id] ?? [])], secondary: map(g.secondary) }
 }
