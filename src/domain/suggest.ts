@@ -10,7 +10,7 @@ export function suggestNext(ex: Exercise, history: Workout[], unit: WeightUnit =
   const step = unit === 'lb' ? 5 * LB : ex.incrementKg // pound users load 5 lb at a time
   const fmt = (kg: number) => fmtWeight(kg, unit)
   const sessions = history.map((w) => workingSets(w, ex.id)).filter((sets) => sets.length)
-  if (!sessions.length) return null
+  if (!sessions.length || ex.type === 'distance') return null
   const last = sessions[0]
 
   if (ex.type === 'timed') {

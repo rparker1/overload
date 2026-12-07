@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { stagger } from '../ui/motion'
 import type { Exercise, WorkSet, WeightUnit } from '../domain/types'
-import { fmtWeight } from '../domain/units'
+import { fmtDistance, fmtDuration, fmtPace, fmtWeight } from '../domain/units'
 
 /** Screen wrapper: staggers its glass children in and rises as a whole on tab change. */
 export function Screen({ children }: { children: ReactNode }) {
@@ -27,7 +27,8 @@ export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) -
 
 /** `bw` turns a bodyweight exercise's added weight into the total moved. */
 export function setLabel(s: WorkSet, ex: Exercise, bw: number | null = null, u: WeightUnit = 'kg') {
-  if (ex.type === 'timed') return `${s.seconds ?? 0} s`
+  if (ex.type === 'timed') return fmtDuration(s.seconds ?? 0)
+  if (ex.type === 'distance') return `${fmtDistance(s.metres ?? 0, u)} in ${fmtDuration(s.seconds ?? 0)}${s.metres ? ` (${fmtPace(s.seconds ?? 0, s.metres, u)})` : ''}`
   if (ex.type === 'bodyweight-reps') return `${s.reps} reps`
   if (ex.addBodyweight) return `${bw != null ? kg(bw + s.kg, u) : `BW + ${kg(s.kg, u)}`} × ${s.reps}`
   return `${kg(s.kg, u)} × ${s.reps}`
