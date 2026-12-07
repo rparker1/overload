@@ -23,5 +23,15 @@ describe('backup', () => {
     expect(reason(mutate((d) => { d.workouts[0].sets[0].exerciseId = 'ghost' }))).toMatch(/unknown exercise/))
   test('importJson rejects a bad date', () =>
     expect(reason(mutate((d) => { d.workouts[0].date = '1st Dec' }))).toMatch(/workout w1/i))
+  test('round trip keeps body tracking', () => {
+    const d: AppData = { ...data, profile: { ...data.profile!, heightCm: 170, track: ['waist', 'bmi'], measurements: [{ date: '2026-12-01', key: 'waist', value: 72 }] } }
+    expect(importJson(exportJson(d))).toEqual(d)
+  })
+  test('importJson rejects a damaged measurement', () =>
+    expect(reason(mutate((d) => { d.profile.measurements = [{ date: '2026-12-01', key: 'nose', value: 3 }] }))).toMatch(/measurement/i))
+  test('importJson rejects an unknown tracked measurement', () =>
+    expect(reason(mutate((d) => { d.profile.track = ['shoe size'] }))).toMatch(/profile/i))
+  test('importJson rejects a silly height', () =>
+    expect(reason(mutate((d) => { d.profile.heightCm = -3 }))).toMatch(/profile/i))
   test('accepts a null profile', () => expect(reason(mutate((d) => { d.profile = null }))).toBe('accepted'))
 })

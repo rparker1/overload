@@ -4,17 +4,20 @@ import { IconBarbell, IconBook2, IconCheck, IconTrendingUp, IconX } from '@table
 import { guideIdFor } from '../data/guides'
 import { GuideSheet } from '../ui/GuideSheet'
 import { newId, useStore } from '../state/store'
-import { sessionMetric } from '../domain/strength'
+import { bodyweightOn, sessionMetric } from '../domain/strength'
+import { totalToAdded } from '../domain/body'
 import { suggestNext } from '../domain/suggest'
 import type { Exercise, WorkSet, Workout } from '../domain/types'
 import { Glass } from '../ui/Glass'
 import { spring } from '../ui/motion'
 import { Screen, kg } from './common'
 
-export function setLabel(s: WorkSet, ex: Exercise) {
+/** `bw` turns a bodyweight exercise's added weight into the total moved. */
+export function setLabel(s: WorkSet, ex: Exercise, bw: number | null = null) {
   if (ex.type === 'timed') return `${s.seconds ?? 0} s`
   if (ex.type === 'bodyweight-reps') return `${s.reps} reps`
-  return `${ex.addBodyweight ? `BW + ${kg(s.kg)}` : kg(s.kg)} × ${s.reps}`
+  if (ex.addBodyweight) return `${bw != null ? kg(bw + s.kg) : `BW + ${kg(s.kg)}`} × ${s.reps}`
+  return `${kg(s.kg)} × ${s.reps}`
 }
 
 export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }) {
@@ -24,6 +27,9 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
   const todays = data.workouts.find((w) => w.date === today)
   const history = useMemo(() => data.workouts.filter((w) => w.date < today).sort((a, b) => b.date.localeCompare(a.date)), [data.workouts, today])
   const suggestion = ex ? suggestNext(ex, history) : null
+  // pull-ups and dips: the box holds total weight; only the added part is stored
+  const bw = ex?.addBodyweight ? bodyweightOn(data.profile, today) : null
+  const shown = (added: number) => (bw != null ? Number((bw + added).toFixed(2)) : added)
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [warmup, setWarmup] = useState(false)
@@ -32,7 +38,7 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
   useEffect(() => { chips.current?.querySelector('.chip.on')?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }, [exId])
 
   useEffect(() => {
-    setWeight(suggestion?.kg != null ? String(suggestion.kg) : '')
+    setWeight(suggestion?.kg != null ? String(shown(suggestion.kg)) : bw != null ? String(bw) : '')
     setReps(suggestion?.targetReps != null ? String(suggestion.targetReps) : suggestion?.targetSeconds != null ? String(suggestion.targetSeconds) : '')
     setWarmup(false)
     // only when the exercise changes
@@ -43,8 +49,9 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
   const timed = ex.type === 'timed'
   const needsWeight = ex.type === 'weighted'
   const w = Number(weight || 0)
+  const added = bw != null ? totalToAdded(w, bw) : w
   const r = Number(reps)
-  const valid = (!needsWeight || (weight !== '' && w >= 0 && w <= 1000)) && Number.isInteger(r) && r >= 1 && r <= (timed ? 3600 : 200)
+  const valid = (!needsWeight || (weight !== '' && added != null && w >= 0 && w <= 1000)) && Number.isInteger(r) && r >= 1 && r <= (timed ? 3600 : 200)
   const sets = todays?.sets.filter((s) => s.exerciseId === ex.id) ?? []
   const idx = data.exercises.findIndex((e) => e.id === ex.id)
   const swipe = (dx: number, dy: number) => { // swipe the card sideways to move between exercises
@@ -54,7 +61,7 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
 
   const log = async () => {
     if (!valid) return
-    const set: WorkSet = { id: newId(), exerciseId: ex.id, kg: needsWeight ? w : 0, reps: timed ? 0 : r, ...(timed ? { seconds: r } : {}), done: true, warmup }
+    const set: WorkSet = { id: newId(), exerciseId: ex.id, kg: needsWeight ? added! : 0, reps: timed ? 0 : r, ...(timed ? { seconds: r } : {}), done: true, warmup }
     const workout: Workout = todays ? { ...todays, sets: [...todays.sets, set] } : { id: newId(), date: today, sets: [set] }
     const prior = Math.max(-Infinity, ...history.map((h) => sessionMetric(h, ex, data.profile) ?? -Infinity))
     const before = (todays && sessionMetric(todays, ex, data.profile)) ?? -Infinity
@@ -91,7 +98,7 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
           <>
             <div className="lb" style={{ marginTop: 10 }}>Suggested today</div>
             <div className="num" style={{ fontSize: 28 }}>
-              {suggestion.kg != null && <>{ex.addBodyweight ? 'BW + ' : ''}{Number(suggestion.kg.toFixed(2))}<span className="u">kg</span> </>}
+              {suggestion.kg != null && <>{bw == null && ex.addBodyweight ? 'BW + ' : ''}{shown(Number(suggestion.kg.toFixed(2)))}<span className="u">kg</span> </>}
               <span style={{ fontSize: 16, color: 'var(--muted)' }}>
                 {suggestion.targetSeconds != null ? `${suggestion.targetSeconds} s` : suggestion.kg != null ? `× ${ex.repMin}–${ex.repMax}` : `${suggestion.targetReps} reps`}
               </span>
@@ -103,8 +110,9 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
       <Glass>
         <div className={needsWeight ? 'two' : ''}>
           {needsWeight && (
-            <div className="field"><label htmlFor="w" className="lb">{ex.addBodyweight ? 'Added weight (kg)' : 'Weight (kg)'}</label>
-              <input id="w" type="number" inputMode="decimal" min={0} step={0.5} value={weight} onChange={(e) => setWeight(e.target.value)} /></div>
+            <div className="field"><label htmlFor="w" className="lb">{ex.addBodyweight && bw == null ? 'Added weight (kg)' : 'Weight (kg)'}</label>
+              <input id="w" type="number" inputMode="decimal" min={bw ?? 0} step={0.5} value={weight} onChange={(e) => setWeight(e.target.value)} aria-describedby={bw != null ? 'w-hint' : undefined} />
+              {bw != null && <span id="w-hint" className={`lb${weight !== '' && added == null ? ' or' : ''}`} style={{ marginTop: 4 }}>{weight !== '' && added == null ? `At least your ${kg(bw)} bodyweight` : `Includes your ${kg(bw)} bodyweight`}</span>}</div>
           )}
           <div className="field"><label htmlFor="r" className="lb">{timed ? 'Seconds' : 'Reps'}</label>
             <input id="r" type="number" inputMode="numeric" min={1} step={1} value={reps} onChange={(e) => setReps(e.target.value)} /></div>
@@ -121,7 +129,7 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
               <motion.div key={s.id} layout className={`set-row${s.warmup ? ' warm' : ''}`}
                 initial={{ opacity: 0, y: -10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 40 }} transition={spring}>
                 <span className="set-n">{s.warmup ? 'W' : sets.filter((x, j) => j <= i && !x.warmup).length}</span>
-                <span className="num">{setLabel(s, ex)}</span>
+                <span className="num">{setLabel(s, ex, bw)}</span>
                 <motion.span className={s.warmup ? 'set-ck' : 'set-ck on'} initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 15 }}>
                   <IconCheck size={14} stroke={2.4} />
                 </motion.span>

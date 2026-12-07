@@ -1,3 +1,4 @@
+import { HEIGHT_RANGE, MEASURES } from '../domain/body'
 import type { AppData, Exercise, Profile, WorkSet, Workout } from '../domain/types'
 
 export class ImportError extends Error {}
@@ -18,6 +19,13 @@ function checkProfile(p: unknown): Profile | null {
   if (!p.bodyweights.every((b) => isObj(b) && isDate(b.date) && isNum(b.kg, 1)))
     throw new ImportError('A bodyweight entry in this backup is damaged.')
   if (p.lastBackup !== undefined && !isDate(p.lastBackup)) throw new ImportError('The profile in this backup is damaged.')
+  const keys = MEASURES.map((m) => m.key as string)
+  if ((p.heightCm !== undefined && !(isNum(p.heightCm) && p.heightCm >= HEIGHT_RANGE.min && p.heightCm <= HEIGHT_RANGE.max))
+    || (p.track !== undefined && !(Array.isArray(p.track) && p.track.every((k) => keys.includes(k as string))))
+    || (p.measurements !== undefined && !Array.isArray(p.measurements)))
+    throw new ImportError('The profile in this backup is damaged.')
+  if (!((p.measurements ?? []) as unknown[]).every((m) => isObj(m) && isDate(m.date) && keys.includes(m.key as string) && m.key !== 'bmi' && isNum(m.value)))
+    throw new ImportError('A body measurement in this backup is damaged.')
   return p as unknown as Profile
 }
 

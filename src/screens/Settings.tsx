@@ -11,6 +11,8 @@ import type { ExerciseType, Sex } from '../domain/types'
 import { Glass } from '../ui/Glass'
 import { Screen } from './common'
 import { DateWheel } from '../ui/DateWheel'
+import { TrackPicker } from '../ui/TrackPicker'
+import { HEIGHT_RANGE } from '../domain/body'
 
 export function Settings() {
   const { data, actions } = useStore()
@@ -19,6 +21,7 @@ export function Settings() {
   const [dob, setDob] = useState(p.dob)
   const [bw, setBw] = useState(String(bodyweightOn(p, todayLocal()) ?? ''))
   const [target, setTarget] = useState(String(p.weeklyTarget))
+  const [height, setHeight] = useState(p.heightCm ? String(p.heightCm) : '')
   const [msg, setMsg] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [type, setType] = useState<ExerciseType>('weighted')
@@ -33,10 +36,12 @@ export function Settings() {
   const saveProfile = async () => {
     const kgNum = Number(bw)
     const t = Number(target)
-    if (!(kgNum >= 25 && kgNum <= 350) || !(t >= 1 && t <= 7) || !dob) return setMsg('Check the profile values.')
+    const h = height === '' ? undefined : Number(height)
+    if (!(kgNum >= 25 && kgNum <= 350) || !(t >= 1 && t <= 7) || !dob || (h !== undefined && !(h >= HEIGHT_RANGE.min && h <= HEIGHT_RANGE.max))) return setMsg('Check the profile values.')
     const today = todayLocal()
     const bodyweights = bodyweightOn(p, today) === kgNum ? p.bodyweights : [...p.bodyweights.filter((b) => b.date !== today), { date: today, kg: kgNum }]
-    await actions.saveProfile({ ...p, sex, dob, weeklyTarget: t, bodyweights })
+    const { heightCm: _old, ...rest } = p
+    await actions.saveProfile({ ...rest, sex, dob, weeklyTarget: t, bodyweights, ...(h !== undefined ? { heightCm: h } : {}) })
     setMsg('Profile saved.')
   }
 
@@ -69,6 +74,7 @@ export function Settings() {
       if (next.profile) { // otherwise Save profile would write the pre-import values back
         setSex(next.profile.sex); setDob(next.profile.dob); setTarget(String(next.profile.weeklyTarget))
         setBw(String(bodyweightOn(next.profile, todayLocal()) ?? ''))
+        setHeight(next.profile.heightCm ? String(next.profile.heightCm) : '')
       }
       setMsg('Backup restored.')
     } catch (e) {
@@ -107,10 +113,17 @@ export function Settings() {
             <input id="s-bw" type="number" inputMode="decimal" step={0.1} value={bw} onChange={(e) => setBw(e.target.value)} /></div>
           <div className="field"><label className="lb" htmlFor="s-t">Workouts a week</label>
             <input id="s-t" type="number" inputMode="numeric" min={1} max={7} value={target} onChange={(e) => setTarget(e.target.value)} /></div>
+          <div className="field"><label className="lb" htmlFor="s-h">Height (cm)</label>
+            <input id="s-h" type="number" inputMode="decimal" min={HEIGHT_RANGE.min} max={HEIGHT_RANGE.max} step={0.5} value={height} onChange={(e) => setHeight(e.target.value)} /></div>
         </div>
         <div className="lb" style={{ margin: '12px 0 6px' }}>Date of birth</div>
         <DateWheel label="Date of birth" value={dob} onChange={setDob} />
         <motion.button type="button" className="btn-primary" style={{ marginTop: 12 }} whileTap={{ scale: 0.96 }} onClick={saveProfile}>Save profile</motion.button>
+      </Glass>
+      <Glass>
+        <div className="lb" style={{ marginBottom: 6 }}>Body tracking</div>
+        <p className="empty" style={{ marginBottom: 10 }}>Bodyweight is always tracked. Pick anything else you measure.{p.track?.includes('bmi') && !p.heightCm ? ' BMI needs your height above.' : ''}</p>
+        <TrackPicker value={p.track ?? []} onChange={(track) => actions.saveProfile({ ...p, track })} />
       </Glass>
       <Glass>
         <div className="lb" style={{ marginBottom: 6 }}>Backup</div>
