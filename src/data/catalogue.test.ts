@@ -39,4 +39,5 @@ test('an exercise without a guide still lights its body part', () => {
   const ex: Exercise = { id: 'x', name: 'X', type: 'weighted', repMin: 8, repMax: 12, incrementKg: 2.5, muscle: 'glutes' }
   expect(regionsFor(ex, [])?.primary).toEqual(['gluteal'])
   expect(regionsFor({ ...ex, muscle: 'cardio' }, [])).toBeNull()
+  expect(regionsFor({ ...ex, guideId: '0122' }, [])).toBeNull() // has a guide that hasn't loaded yet
 })

@@ -77,3 +77,10 @@ describe('db version 2', () => {
     expect((await loadAll()).routines!.map((r) => r.id)).toEqual(['r9'])
   })
 })
+
+test('built-ins saved before the catalogue pick up its tags and drawings; the saved values still win', async () => {
+  const { saveExercise } = await import('./db')
+  await saveExercise({ id: 'barbell-row', name: 'Barbell row', type: 'weighted', repMin: 6, repMax: 10, incrementKg: 2.5, guideId: '0298' })
+  const row = (await loadAll()).exercises.find((e) => e.id === 'barbell-row')!
+  expect(row).toMatchObject({ repMin: 6, repMax: 10, muscle: 'back', equipment: 'barbell', images: ['wger-84.png', 'wger-90.png'] })
+})

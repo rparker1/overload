@@ -5,7 +5,7 @@ import { todayLocal, useStore } from '../state/store'
 import { exportJson } from '../data/backup'
 import { ImportError } from '../data/backup'
 import { RANK_TABLES } from '../data/rankings'
-import { GUIDE_CREDIT, loadGuides, type Guide } from '../data/guides'
+import { GUIDE_CREDIT, WGER_CREDIT, loadGuides, type Guide } from '../data/guides'
 import { bodyweightOn } from '../domain/strength'
 import type { ExerciseType, Sex } from '../domain/types'
 import { Glass } from '../ui/Glass'
@@ -101,7 +101,7 @@ export function Settings() {
     setMsg(`${n} added.`)
   }
 
-  const sources = [...new Map(RANK_TABLES.map((t) => [t.source.citation, t.source])).values(), GUIDE_CREDIT]
+  const sources = [...new Map(RANK_TABLES.map((t) => [t.source.citation, t.source])).values(), GUIDE_CREDIT, WGER_CREDIT]
 
   return (
     <Screen>

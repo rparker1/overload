@@ -14,7 +14,7 @@ const reps = other('bodyweight-reps')
 const time = other('timed')
 const distance = other('distance')
 
-export const CATALOGUE: Exercise[] = [
+const RAW: Exercise[] = [
   // chest
   weight('Bench press', 'chest', 'barbell', '0042'),
   weight('Incline bench press', 'chest', 'barbell', '0043'),
@@ -96,6 +96,19 @@ export const CATALOGUE: Exercise[] = [
   reps('Burpee', 'full-body', 'bodyweight'),
 ]
 
+/** Drawings from elsewhere where the exercise's own guide has none (sources in docs/sources.md). */
+const IMAGES: Record<string, string[]> = {
+  'lat-pulldown': ['0093-relaxation.svg','0093-tension.svg'],
+  'overhead-press': ['0004-relaxation.svg','0004-tension.svg'],
+  'chin-up': ['wger-73.png','wger-75.png'],
+  'barbell-row': ['wger-84.png','wger-90.png'],
+  'dumbbell-shoulder-press': ['wger-173.png','wger-174.png'],
+  'machine-shoulder-press': ['wger-196.png','wger-195.png'],
+  'pec-deck': ['wger-112.png','wger-111.png'],
+  'cable-curl': ['wger-19.png','wger-20.png'],
+}
+export const CATALOGUE: Exercise[] = RAW.map((e) => (IMAGES[e.id] ? { ...e, images: IMAGES[e.id] } : e))
+
 export type BodyGroup = 'chest' | 'back' | 'shoulders' | 'arms' | 'legs' | 'core' | 'cardio'
 export const BODY_GROUPS: { key: BodyGroup; label: string; muscles: Muscle[] }[] = [
   { key: 'chest', label: 'Chest', muscles: ['chest'] },
@@ -118,7 +131,7 @@ export type Listed = Exercise & { custom: boolean }
 /** Built-ins in catalogue order (the user's saved copy wins), then the user's own exercises. */
 export function allExercises(saved: Exercise[]): Listed[] {
   const mine = new Map(saved.map((e) => [e.id, e]))
-  const built = CATALOGUE.map((e) => ({ ...(mine.get(e.id) ?? e), custom: false }))
+  const built = CATALOGUE.map((e) => ({ ...e, ...mine.get(e.id), custom: false }))
   const ids = new Set(CATALOGUE.map((e) => e.id))
   return [...built, ...saved.filter((e) => !ids.has(e.id)).map((e) => ({ ...e, custom: true }))]
 }

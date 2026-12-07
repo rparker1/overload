@@ -47,7 +47,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
   const [, tick] = useState(0)
   const [menu, setMenu] = useState(false)
   const [adding, setAdding] = useState(false)
-  const [guide, setGuide] = useState<string | null>(null)
+  const [guide, setGuide] = useState<Exercise | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(id) }, [])
   if (!session || session.runningSince == null) return null
@@ -135,7 +135,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
               <div className="row">
                 <h2 style={{ fontSize: 16, fontWeight: 500 }}>{ex.name}</h2>
                 <div className="row" style={{ gap: 4 }}>
-                  {guideIdFor(ex) && <button type="button" className="icon-btn" aria-label={`How to do ${ex.name}`} onClick={() => setGuide(guideIdFor(ex)!)}><IconBook2 size={16} /></button>}
+                  {guideIdFor(ex) && <button type="button" className="icon-btn" aria-label={`How to do ${ex.name}`} onClick={() => setGuide(ex)}><IconBook2 size={16} /></button>}
                   {!it.sets.some((x) => x.done) && <button type="button" className="icon-btn" aria-label={`Remove ${ex.name}`} onClick={() => removeExercise(i)}><IconTrash size={16} /></button>}
                 </div>
               </div>
@@ -181,7 +181,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
             <div className="pick-list">{data.exercises.map((e) => <button key={e.id} type="button" onClick={() => addExercise(e)}>{e.name}</button>)}</div>
           </Sheet>
         )}
-        {guide && <GuideSheet key="guide" guideId={guide} onClose={() => setGuide(null)} />}
+        {guide && <GuideSheet key="guide" guideId={guideIdFor(guide)!} images={guide.images} onClose={() => setGuide(null)} />}
       </AnimatePresence>
     </motion.div>
   )

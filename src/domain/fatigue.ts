@@ -41,6 +41,7 @@ export function regionsFor(ex: Exercise, guides: Guide[]) {
   if (NO_GUIDE[ex.id]) return NO_GUIDE[ex.id]
   const g = guides.find((x) => x.id === guideIdFor(ex))
   if (!g) {
+    if (guideIdFor(ex)) return null // guides still loading: wait rather than show a partial set
     const own = ex.muscle && MUSCLE_REGIONS[ex.muscle]
     return own ? { primary: own, secondary: [] } : null
   }

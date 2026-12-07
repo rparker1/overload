@@ -6,7 +6,7 @@ import { guideImage, loadGuides, type Guide } from '../data/guides'
 import { spring } from './motion'
 
 /** Bottom sheet with an Everkinetic drawing (start/end poses cross-fading) and numbered steps. */
-export function GuideSheet({ guideId, onClose }: { guideId: string; onClose: () => void }) {
+export function GuideSheet({ guideId, images, onClose }: { guideId: string; images?: string[]; onClose: () => void }) {
   const [g, setG] = useState<Guide | null>(null)
   const close = useRef<HTMLButtonElement>(null)
   useEffect(() => { loadGuides().then((all) => setG(all.find((x) => x.id === guideId) ?? null)) }, [guideId])
@@ -29,15 +29,15 @@ export function GuideSheet({ guideId, onClose }: { guideId: string; onClose: () 
         </div>
         {g && (
           <>
-            <div className={`guide-fig n${g.images.length}`}>
-              {g.images.map((f, i) => <img key={f} src={guideImage(f)} alt={i ? 'End position' : 'Start position'} />)}
+            <div className={`guide-fig n${(images ?? g.images).length}`}>
+              {(images ?? g.images).map((f, i) => <img key={f} src={guideImage(f)} alt={i ? 'End position' : 'Start position'} />)}
             </div>
             <div className="tags">
               {g.primary.map((m) => <span key={m} className="tag on">{m}</span>)}
               {g.secondary.map((m) => <span key={m} className="tag">{m}</span>)}
             </div>
             <ol className="steps">{g.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
-            <p className="credit">Drawings and steps: Everkinetic, CC BY-SA 4.0</p>
+            <p className="credit">Drawings and steps: Everkinetic, CC BY-SA {images?.some((f) => f.startsWith('wger-')) ? '3.0 (drawing via wger.de) and 4.0' : '4.0'}</p>
           </>
         )}
       </motion.div>

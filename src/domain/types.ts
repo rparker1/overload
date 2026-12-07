@@ -36,6 +36,8 @@ export interface Exercise {
   equipment?: Equipment
   /** Icon shown when there is no drawing */
   icon?: string
+  /** Drawings in public/guides/ used instead of the guide's (start pose first) */
+  images?: string[]
 }
 
 export interface WorkSet {

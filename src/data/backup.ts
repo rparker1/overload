@@ -32,7 +32,8 @@ function checkProfile(p: unknown): Profile | null {
 function checkExercise(e: unknown): Exercise {
   if (!isObj(e) || !isStr(e.id) || !isStr(e.name) || !['weighted', 'bodyweight-reps', 'timed', 'distance'].includes(e.type as string)
     || !isNum(e.repMin) || !isNum(e.repMax) || !isNum(e.incrementKg)
-    || (['guideId', 'muscle', 'equipment', 'icon'] as const).some((k) => e[k] !== undefined && !isStr(e[k])))
+    || (['guideId', 'muscle', 'equipment', 'icon'] as const).some((k) => e[k] !== undefined && !isStr(e[k]))
+    || (e.images !== undefined && !(Array.isArray(e.images) && e.images.every(isStr))))
     throw new ImportError(`Exercise ${isObj(e) ? String(e.id) : '?'} in this backup is damaged.`)
   return e as unknown as Exercise
 }

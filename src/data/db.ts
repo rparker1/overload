@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { AppData, Exercise, Plan, Profile, Routine, Session, Workout } from '../domain/types'
 import { SEED_EXERCISES } from './seed'
+import { CATALOGUE } from './catalogue'
 
 interface OverloadDB extends DBSchema {
   profile: { key: string; value: Profile }
@@ -39,6 +40,8 @@ export async function loadAll(): Promise<AppData> {
     exercises = SEED_EXERCISES
   }
   const seedIndex = (id: string) => { const i = SEED_EXERCISES.findIndex((e) => e.id === id); return i < 0 ? SEED_EXERCISES.length : i }
+  // built-ins saved before the catalogue existed gain its tags and drawings; what was saved still wins
+  exercises = exercises.map((e) => ({ ...CATALOGUE.find((c) => c.id === e.id), ...e }))
   exercises = [...exercises].sort((a, b) => seedIndex(a.id) - seedIndex(b.id) || a.name.localeCompare(b.name))
   return {
     version: 1, profile: (await d.get('profile', 'me')) ?? null, exercises, workouts: await d.getAllFromIndex('workouts', 'date'),
