@@ -14,6 +14,11 @@ test('the intro loads the bar to its final weight, and tapping skips to the end'
   expect(screen.getByRole('heading', { name: 'Overload' })).toBeInTheDocument()
 })
 
+test('the intro carries the Overload logo at the top', () => {
+  render(<WelcomeIntro onStart={() => {}} />)
+  expect(screen.getByRole('img', { name: 'Overload' })).toBeInTheDocument()
+})
+
 test('with reduced motion the finished scene shows straight away', () => {
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} }))
   render(<WelcomeIntro onStart={() => {}} />)

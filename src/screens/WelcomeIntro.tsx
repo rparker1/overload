@@ -1,6 +1,7 @@
 import { motion, useAnimate } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { easeOutExpo } from '../ui/motion'
+import { Logo } from '../ui/Logo'
 import { RollingNumber } from '../ui/RollingNumber'
 
 // One scene: a bar draws itself, plates load pair by pair as the kg climbs, the bar flexes, the name lands.
@@ -100,6 +101,7 @@ export function WelcomeIntro({ onStart }: { onStart: () => void }) {
       <motion.div className="intro-bloom" initial={calm ? false : { opacity: 0, scale: 0.4 }}
         animate={stage >= BEND ? { opacity: 1, scale: 1 } : { opacity: 0.25 + stage * 0.08, scale: 0.4 + stage * 0.08 }}
         transition={{ duration: 1.4, ease: easeOutExpo }} />
+      <div className="intro-logo"><div className="logo-tile"><Logo size={46} animated={!calm} hot={stage >= BEND} /></div></div>
       <div ref={scope} className="intro-stage" onClick={() => setStage(DONE)}>
         <div className="intro-kg num"><RollingNumber value={kg} /><span className="u">kg</span></div>
         <svg viewBox="0 0 360 200" className={`intro-bar${stage >= BEND ? ' hot' : ''}`} role="img" aria-label="A barbell being loaded with plates">
@@ -116,7 +118,7 @@ export function WelcomeIntro({ onStart }: { onStart: () => void }) {
         </svg>
       </div>
       <motion.h1 className="intro-title num" initial={calm ? false : { opacity: 0, letterSpacing: '0.6em', filter: 'blur(10px)' }}
-        animate={stage >= WORD ? { opacity: 1, letterSpacing: '0.03em', filter: 'blur(0px)' } : {}}
+        animate={stage >= WORD ? { opacity: 1, letterSpacing: '0.28em', filter: 'blur(0px)' } : {}}
         transition={{ duration: 1.1, ease: easeOutExpo }}>Overload</motion.h1>
       <motion.p className="intro-sub" initial={calm ? false : { opacity: 0, y: 8 }} animate={stage >= WORD ? { opacity: 1, y: 0 } : {}}
         transition={{ delay: 0.35, duration: 0.8, ease: easeOutExpo }}>Log the work. Watch it add up.</motion.p>
