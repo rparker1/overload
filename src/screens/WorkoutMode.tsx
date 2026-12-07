@@ -41,7 +41,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
 const numOrNull = (v: string) => (v === '' ? null : Number(v))
 
 /** Full-screen focus mode for the workout in progress. Renders nothing unless a session is running. */
-export function WorkoutMode({ onXp }: { onXp?: (xp: number, pr: string | null) => void }) {
+export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string | null) => void; onFinish?: (date: string) => void }) {
   const { data, session, actions } = useStore()
   const [, tick] = useState(0)
   const [menu, setMenu] = useState(false)
@@ -99,7 +99,7 @@ export function WorkoutMode({ onXp }: { onXp?: (xp: number, pr: string | null) =
   const removeExercise = (i: number) => save({ ...s, items: s.items.filter((_, a) => a !== i) })
 
   const pause = async () => { setMenu(false); await save({ ...s, elapsedMs: elapsed(s, Date.now()), runningSince: null }) }
-  const finish = async () => { setMenu(false); await actions.saveSession(null) }
+  const finish = async () => { setMenu(false); await actions.saveSession(null); if (done) onFinish?.(s.date) }
   const remove = async () => {
     if (!confirm("Delete this workout? Sets you've ticked will be removed. This can't be undone.")) return
     const ids = new Set(s.items.flatMap((it) => it.sets.filter((x) => x.done).map((x) => x.id)))
