@@ -19,3 +19,14 @@ test('date wheels only scroll up and down', () => {
   expect(rule).toMatch(/overflow-x:\s*hidden/)
   expect(rule).toMatch(/touch-action:\s*pan-y/)
 })
+
+// iOS 26 home-screen apps report a viewport ~62pt shorter than the screen, so 100% and fixed bottoms stop above the home bar.
+test('home-screen mode sizes the app and its bottom-anchored parts from the full screen', () => {
+  const css = ['./ui.css', './workout.css'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
+  const blocks = [...css.matchAll(/@media \(display-mode: standalone\)\s*\{((?:[^{}]*\{[^}]*\})*)\s*\}/g)].map((m) => m[1]).join('\n')
+  const rule = (sel) => blocks.match(new RegExp(`(^|[\\s,])${sel.replace('.', '\\.')}[\\s,{][^{]*\\{([^}]*)\\}`))?.[2] ?? ''
+  expect(rule('.app')).toMatch(/height:\s*100vh/)
+  for (const sel of ['.nav', '.xp-floats', '.resume-bar', '.levelup', '.sheet-backdrop', '.wm']) {
+    expect(rule(sel), sel).toMatch(/bottom:\s*calc\([^;]*100% - 100vh\)/)
+  }
+})

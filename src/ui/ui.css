@@ -172,3 +172,13 @@
 .logo-tile { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.03));
   border: 1px solid rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 30px rgba(0,0,0,.45), 0 0 34px rgba(255,74,28,.22);
   -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+
+/* iOS 26 home-screen apps report a viewport ~62pt shorter than the screen, so 100% and fixed bottoms stop above the home bar.
+   With no browser bars, 100vh is the whole screen there; 100% - 100vh is the missing strip (0 when iOS gets it right). */
+@media (display-mode: standalone) {
+  body { overflow: hidden; }
+  .app { height: 100vh; }
+  .nav { bottom: calc(env(safe-area-inset-bottom) + 10px + 100% - 100vh); }
+  .xp-floats { bottom: calc(env(safe-area-inset-bottom) + 96px + 100% - 100vh); }
+  .levelup, .sheet-backdrop { bottom: calc(100% - 100vh); }
+}
