@@ -6,7 +6,7 @@ import { REGION_NAMES, regionsFor } from '../domain/fatigue'
 import { addDays, elapsed, lastTopSet, planFor, startSession } from '../domain/schedule'
 import { bodyweightOn, workingSets } from '../domain/strength'
 import type { Exercise, PlanItem, Routine, WeightUnit } from '../domain/types'
-import { inputWeight, toKg, unitOf } from '../domain/units'
+import { distUnit, fmtDuration, fromMetres, inputWeight, parseDuration, toKg, toMetres, unitOf } from '../domain/units'
 import { isoWeekStart } from '../domain/xp'
 import { newId, useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
@@ -14,6 +14,7 @@ import { spring } from '../ui/motion'
 import '../ui/workout.css'
 import { Screen, clock, kg, setLabel } from './common'
 import { Sheet } from './WorkoutMode'
+import { ExercisePicker } from '../ui/ExercisePicker'
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const at = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d + 'T12:00').toLocaleDateString('en-GB', o)
@@ -186,14 +187,24 @@ function DayPanel({ date, adding, setAdding, onStart, onEdit }: {
   )
 }
 
-type Row = { exerciseId: string; sets: string; kg: string; reps: string }
-const toRow = (u: WeightUnit) => (it: PlanItem): Row => ({ exerciseId: it.exerciseId, sets: String(it.sets), kg: String(inputWeight(it.kg, u)), reps: it.reps != null ? String(it.reps) : '' })
-const toItem = (u: WeightUnit) => (r: Row): PlanItem => ({
-  exerciseId: r.exerciseId,
-  sets: Math.min(20, Math.max(1, Math.round(Number(r.sets)) || 1)),
-  ...(r.kg !== '' && Number(r.kg) >= 0 ? { kg: toKg(Number(r.kg), u) } : {}),
-  ...(r.reps !== '' && Number(r.reps) >= 1 ? { reps: Math.round(Number(r.reps)) } : {}),
+/** Editor fields as typed. Distance rows: `dist` in km or miles, `reps` as a time like 25:00. */
+type Row = { exerciseId: string; sets: string; kg: string; reps: string; dist: string }
+const isDist = (exs: Exercise[], id: string) => exs.find((e) => e.id === id)?.type === 'distance'
+const toRow = (u: WeightUnit, exs: Exercise[]) => (it: PlanItem): Row => ({
+  exerciseId: it.exerciseId, sets: String(it.sets), kg: String(inputWeight(it.kg, u)),
+  reps: it.reps == null ? '' : isDist(exs, it.exerciseId) ? fmtDuration(it.reps) : String(it.reps),
+  dist: it.metres != null ? String(Math.round(fromMetres(it.metres, u) * 100) / 100) : '',
 })
+const toItem = (u: WeightUnit, exs: Exercise[]) => (r: Row): PlanItem => {
+  const secs = isDist(exs, r.exerciseId) ? parseDuration(r.reps) : r.reps !== '' ? Number(r.reps) : null
+  return {
+    exerciseId: r.exerciseId,
+    sets: Math.min(20, Math.max(1, Math.round(Number(r.sets)) || 1)),
+    ...(r.kg !== '' && Number(r.kg) >= 0 ? { kg: toKg(Number(r.kg), u) } : {}),
+    ...(secs != null && secs >= 1 ? { reps: Math.round(secs) } : {}),
+    ...(r.dist !== '' && Number(r.dist) > 0 ? { metres: Math.round(toMetres(Number(r.dist), u)) } : {}),
+  }
+}
 
 /** Sheet for building a routine or one day's plan. */
 function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => void }) {
@@ -202,7 +213,8 @@ function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => voi
   const base = isRoutine ? editing.routine : editing
   const [name, setName] = useState(base?.name ?? '')
   const [repeat, setRepeat] = useState<number[]>(isRoutine ? editing.routine?.repeat ?? [] : [])
-  const [rows, setRows] = useState<Row[]>((base?.items ?? []).map(toRow(unitOf(data.profile))))
+  const [rows, setRows] = useState<Row[]>((base?.items ?? []).map(toRow(unitOf(data.profile), data.exercises)))
+  const [picking, setPicking] = useState(false)
   const [history, setHistory] = useState<Exercise | null>(null)
   const exOf = (id: string) => data.exercises.find((e) => e.id === id)
   const set = (i: number, k: keyof Row, v: string) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
@@ -211,7 +223,7 @@ function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => voi
 
   const save = async () => {
     if (!ok) return
-    const items = rows.map(toItem(unitOf(data.profile)))
+    const items = rows.map(toItem(unitOf(data.profile), data.exercises))
     if (isRoutine) await actions.saveRoutine({ id: editing.routine?.id ?? newId(), name: name.trim(), items, repeat: [...repeat].sort() })
     else await actions.savePlan({ date: editing.date, name: name.trim(), items })
     onClose()
@@ -246,6 +258,7 @@ function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => voi
           const ex = exOf(r.exerciseId)
           if (!ex) return null
           const repsWord = ex.type === 'timed' ? 'seconds' : 'reps'
+          const u = unitOf(data.profile)
           return (
             <div key={i} className="ed-item">
               <div className="row">
@@ -258,19 +271,25 @@ function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => voi
                   <input id={`ed-s-${i}`} aria-label={`${ex.name} sets`} type="number" inputMode="numeric" min={1} max={20} value={r.sets} onChange={(e) => set(i, 'sets', e.target.value)} /></div>
                 {ex.type === 'weighted' && <div className="field"><label className="lb" htmlFor={`ed-k-${i}`}>{unitOf(data.profile)}</label>
                   <input id={`ed-k-${i}`} aria-label={`${ex.name} weight (${unitOf(data.profile)})`} type="number" inputMode="decimal" min={0} step={0.5} placeholder="Any" value={r.kg} onChange={(e) => set(i, 'kg', e.target.value)} /></div>}
-                <div className="field"><label className="lb" htmlFor={`ed-r-${i}`}>{repsWord === 'reps' ? 'Reps' : 'Seconds'}</label>
-                  <input id={`ed-r-${i}`} aria-label={`${ex.name} ${repsWord}`} type="number" inputMode="numeric" min={1} placeholder="Any" value={r.reps} onChange={(e) => set(i, 'reps', e.target.value)} /></div>
+                {ex.type === 'distance' ? (
+                  <>
+                    <div className="field"><label className="lb" htmlFor={`ed-d-${i}`}>{distUnit(u)}</label>
+                      <input id={`ed-d-${i}`} aria-label={`${ex.name} distance (${distUnit(u)})`} type="number" inputMode="decimal" min={0} step={0.1} placeholder="Any" value={r.dist} onChange={(e) => set(i, 'dist', e.target.value)} /></div>
+                    <div className="field"><label className="lb" htmlFor={`ed-r-${i}`}>Time</label>
+                      <input id={`ed-r-${i}`} aria-label={`${ex.name} time`} inputMode="numeric" placeholder="Any" value={r.reps} onChange={(e) => set(i, 'reps', e.target.value)} /></div>
+                  </>
+                ) : (
+                  <div className="field"><label className="lb" htmlFor={`ed-r-${i}`}>{repsWord === 'reps' ? 'Reps' : 'Seconds'}</label>
+                    <input id={`ed-r-${i}`} aria-label={`${ex.name} ${repsWord}`} type="number" inputMode="numeric" min={1} placeholder="Any" value={r.reps} onChange={(e) => set(i, 'reps', e.target.value)} /></div>
+                )}
               </div>
             </div>
           )
         })}
       </div>
-      <div className="field" style={{ marginTop: 12 }}>
-        <select aria-label="Add exercise" value="" onChange={(e) => e.target.value && setRows([...rows, { exerciseId: e.target.value, sets: '3', kg: '', reps: '' }])}>
-          <option value="" disabled>Add exercise…</option>
-          {data.exercises.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-        </select>
-      </div>
+      <motion.button type="button" className="pill glass" style={{ marginTop: 12, width: '100%' }} whileTap={{ scale: 0.96 }} onClick={() => setPicking(true)}>
+        <IconPlus size={16} />Add an exercise
+      </motion.button>
       <p className="empty" style={{ marginTop: 8 }}>Leave weight or reps empty and the workout fills in today's suggestion.</p>
       <div className="sheet-actions" style={{ marginTop: 14 }}>
         <button type="button" className="btn-primary" disabled={!ok} style={{ opacity: ok ? 1 : 0.4 }} onClick={save}>Save</button>
@@ -278,6 +297,8 @@ function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => voi
       </div>
       <AnimatePresence>
         {history && <HistorySheet key="hist" ex={history} onClose={() => setHistory(null)} />}
+        {picking && <ExercisePicker key="pick" mode="multi" exclude={rows.map((r) => r.exerciseId)} onClose={() => setPicking(false)}
+          onPick={(exs) => setRows((rs) => [...rs, ...exs.map((e) => ({ exerciseId: e.id, sets: e.type === 'distance' ? '1' : '3', kg: '', reps: '', dist: '' }))])} />}
       </AnimatePresence>
     </Sheet>
   )

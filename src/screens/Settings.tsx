@@ -1,13 +1,14 @@
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { IconDownload, IconPlus, IconUpload, IconUser } from '@tabler/icons-react'
 import { todayLocal, useStore } from '../state/store'
 import { exportJson } from '../data/backup'
 import { ImportError } from '../data/backup'
 import { RANK_TABLES } from '../data/rankings'
-import { GUIDE_CREDIT, WGER_CREDIT, loadGuides, type Guide } from '../data/guides'
+import { GUIDE_CREDIT, WGER_CREDIT } from '../data/guides'
 import { bodyweightOn } from '../domain/strength'
-import type { ExerciseType, Sex } from '../domain/types'
+import type { Sex } from '../domain/types'
+import { CreateExercise } from '../ui/CreateExercise'
 import { Glass } from '../ui/Glass'
 import { Screen } from './common'
 import { DateWheel } from '../ui/DateWheel'
@@ -26,14 +27,7 @@ export function Settings() {
   const [target, setTarget] = useState(String(p.weeklyTarget))
   const [height, setHeight] = useState(p.heightCm ? String(p.heightCm) : '')
   const [msg, setMsg] = useState<string | null>(null)
-  const [name, setName] = useState('')
-  const [type, setType] = useState<ExerciseType>('weighted')
-  const [guideId, setGuideId] = useState<string>()
-  const [library, setLibrary] = useState<Guide[]>()
-  useEffect(() => { if (name.trim().length >= 2 && !library) loadGuides().then(setLibrary) }, [name, library])
-  const q = name.trim().toLowerCase()
-  const matches = !guideId && q.length >= 2 ? (library ?? []).filter((g) => g.title.toLowerCase().includes(q)).slice(0, 6) : []
-  const pick = (g: Guide) => { setName(g.title); setType(g.type); setGuideId(g.id) }
+  const [creating, setCreating] = useState(false)
   const file = useRef<HTMLInputElement>(null)
 
   const saveProfile = async () => {
@@ -87,19 +81,6 @@ export function Settings() {
     }
   }
 
-  const addExercise = async () => {
-    const n = name.trim()
-    if (!n) return
-    const id = n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || crypto.randomUUID()
-    if (data.exercises.some((e) => e.id === id)) return setMsg(`${n} already exists.`)
-    const link = guideId ? { guideId } : {}
-    await actions.saveExercise(type === 'weighted'
-      ? { id, name: n, type, repMin: 8, repMax: 12, incrementKg: 2.5, ...link }
-      : { id, name: n, type, repMin: 0, repMax: 0, incrementKg: 0, ...link })
-    setName('')
-    setGuideId(undefined)
-    setMsg(`${n} added.`)
-  }
 
   const sources = [...new Map(RANK_TABLES.map((t) => [t.source.citation, t.source])).values(), GUIDE_CREDIT, WGER_CREDIT]
 
@@ -146,14 +127,9 @@ export function Settings() {
       </Glass>
       <Glass>
         <div className="lb" style={{ marginBottom: 8 }}>Exercises</div>
-        {data.exercises.map((e) => <div key={e.id} className="list-row"><span>{e.name}</span><span className="lb">{e.type === 'weighted' ? `${e.repMin}–${e.repMax} reps · +${fmtWeight(u === 'lb' ? 5 * LB : e.incrementKg, u)}` : e.type === 'timed' ? 'timed' : 'reps'}</span></div>)}
-        <div className="two" style={{ marginTop: 10 }}>
-          <div className="field"><label className="lb" htmlFor="n-name">New exercise</label><input id="n-name" value={name} autoComplete="off" onChange={(e) => { setName(e.target.value); setGuideId(undefined) }} placeholder="Search or type a name" /></div>
-          <div className="field"><label className="lb" htmlFor="n-type">Type</label>
-            <select id="n-type" value={type} onChange={(e) => setType(e.target.value as ExerciseType)}><option value="weighted">Weights</option><option value="bodyweight-reps">Reps only</option><option value="timed">Timed</option></select></div>
-        </div>
-        {matches.length > 0 && <div className="suggest">{matches.map((g) => <button key={g.id} type="button" onClick={() => pick(g)}>{g.title}</button>)}</div>}
-        <motion.button type="button" className="pill glass" style={{ marginTop: 10, width: '100%' }} whileTap={{ scale: 0.95 }} onClick={addExercise}><IconPlus size={16} />Add exercise</motion.button>
+        {data.exercises.map((e) => <div key={e.id} className="list-row"><span>{e.name}</span><span className="lb">{e.type === 'weighted' ? `${e.repMin}–${e.repMax} reps · +${fmtWeight(u === 'lb' ? 5 * LB : e.incrementKg, u)}` : e.type === 'timed' ? 'time' : e.type === 'distance' ? 'distance and time' : 'reps'}</span></div>)}
+        <motion.button type="button" className="pill glass" style={{ marginTop: 10, width: '100%' }} whileTap={{ scale: 0.95 }} onClick={() => setCreating(true)}><IconPlus size={16} />Create exercise</motion.button>
+        <p className="empty" style={{ marginTop: 8 }}>Built-in exercises are picked from "Add an exercise" when you build a routine or workout.</p>
       </Glass>
       <Glass>
         <div className="lb" style={{ marginBottom: 6 }}>Sources</div>
@@ -162,6 +138,9 @@ export function Settings() {
           : <p key={s.citation} className="source">{s.citation} ({s.year})</p>)
           : <p className="empty">No verified ranking sources bundled yet.</p>}
       </Glass>
+      <AnimatePresence>
+        {creating && <CreateExercise key="create" onClose={() => setCreating(false)} onCreated={(ex) => { setCreating(false); setMsg(`${ex.name} added.`) }} />}
+      </AnimatePresence>
     </Screen>
   )
 }

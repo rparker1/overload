@@ -20,8 +20,8 @@ test('first run: welcome → profile → home at level 1 → work out one set �
 
   await user.click(screen.getByRole('button', { name: 'Workout' }))
   await user.click(await screen.findByRole('button', { name: 'Start a workout' }))
-  await user.click(await screen.findByRole('button', { name: 'Add exercise' }))
-  await user.click(within(await screen.findByRole('dialog', { name: 'Add exercise' })).getByRole('button', { name: 'Squat' }))
+  await user.click(await screen.findByRole('button', { name: 'Add an exercise' }))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Add an exercise' })).getByRole('button', { name: 'Squat' }))
   await user.type(await screen.findByLabelText('Squat set 1 weight (kg)'), '100')
   await user.type(screen.getByLabelText('Squat set 1 reps'), '8')
   await user.click(screen.getByRole('button', { name: 'Complete Squat set 1' }))

@@ -10,34 +10,13 @@ import type { Exercise, Session, SessionSet, Workout } from '../domain/types'
 import { newId, useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
 import { GuideSheet } from '../ui/GuideSheet'
+import { ExercisePicker } from '../ui/ExercisePicker'
 import { spring } from '../ui/motion'
 import '../ui/workout.css'
 import { clock, kg } from './common'
 
-/** Bottom sheet shell shared by the workout screens. */
-export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
-  const close = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    close.current?.focus()
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', key)
-    return () => document.removeEventListener('keydown', key)
-  }, [onClose])
-  return createPortal(
-    <motion.div className="sheet-backdrop" style={{ zIndex: 40 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div role="dialog" aria-modal="true" aria-label={label} className="sheet glass"
-        initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={spring} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-grip" />
-        <div className="row" style={{ marginBottom: 10 }}>
-          <h2 className="h1" style={{ fontSize: 20 }}>{label}</h2>
-          <button ref={close} type="button" className="icon-btn" aria-label="Close" onClick={onClose}><IconX size={18} /></button>
-        </div>
-        {children}
-      </motion.div>
-    </motion.div>,
-    document.body,
-  )
-}
+import { Sheet } from '../ui/Sheet'
+export { Sheet }
 
 const numOrNull = (v: string) => (v === '' ? null : Number(v))
 
@@ -94,7 +73,9 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
     save({ ...s, items: s.items.map((it, a) => (a !== i ? it : { ...it, sets: [...it.sets, { id: newId(), kg: last?.kg ?? null, reps: last?.reps ?? null, warmup: false, done: false }] })) })
   }
   const addExercise = (ex: Exercise) => {
-    const item = startSession({ date: s.date, name: '', items: [{ exerciseId: ex.id, sets: 3 }] }, data, Date.now()).items[0]
+    // a built-in picked just now isn't in this render's data yet
+    const d = data.exercises.some((e) => e.id === ex.id) ? data : { ...data, exercises: [...data.exercises, ex] }
+    const item = startSession({ date: s.date, name: '', items: [{ exerciseId: ex.id, sets: ex.type === 'distance' ? 1 : 3 }] }, d, Date.now()).items[0]
     save({ ...s, items: [...s.items, item] })
     setAdding(false)
   }
@@ -163,7 +144,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
             </Glass>
           )
         })}
-        <motion.button type="button" className="pill glass" whileTap={{ scale: 0.96 }} onClick={() => setAdding(true)}><IconPlus size={16} />Add exercise</motion.button>
+        <motion.button type="button" className="pill glass" whileTap={{ scale: 0.96 }} onClick={() => setAdding(true)}><IconPlus size={16} />Add an exercise</motion.button>
       </div>
       <AnimatePresence>
         {menu && (
@@ -176,11 +157,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
             </div>
           </Sheet>
         )}
-        {adding && (
-          <Sheet key="add" label="Add exercise" onClose={() => setAdding(false)}>
-            <div className="pick-list">{data.exercises.map((e) => <button key={e.id} type="button" onClick={() => addExercise(e)}>{e.name}</button>)}</div>
-          </Sheet>
-        )}
+        {adding && <ExercisePicker key="add" mode="single" onClose={() => setAdding(false)} onPick={([ex]) => addExercise(ex)} />}
         {guide && <GuideSheet key="guide" guideId={guideIdFor(guide)!} images={guide.images} onClose={() => setGuide(null)} />}
       </AnimatePresence>
     </motion.div>
