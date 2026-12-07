@@ -6,9 +6,9 @@
   "sex": "male",
   "ageMin": 15,
   "ageMax": 19,
-  "population": "Canadian adults, men aged 15–19, full push-ups to failure",
+  "population": "Canadian men 15–19",
   "source": {
-   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "citation": "CSEP-PATH, 2nd ed.",
    "year": 2019,
    "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
   },
@@ -33,7 +33,8 @@
     "min": 39,
     "label": "Excellent"
    }
-  ]
+  ],
+  "tag": "vs Canadian men 15–19"
  },
  {
   "id": "csep-push-up-male-20",
@@ -42,9 +43,9 @@
   "sex": "male",
   "ageMin": 20,
   "ageMax": 29,
-  "population": "Canadian adults, men aged 20–29, full push-ups to failure",
+  "population": "Canadian men 20–29",
   "source": {
-   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "citation": "CSEP-PATH, 2nd ed.",
    "year": 2019,
    "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
   },
@@ -69,7 +70,8 @@
     "min": 36,
     "label": "Excellent"
    }
-  ]
+  ],
+  "tag": "vs Canadian men 20–29"
  },
  {
   "id": "csep-push-up-male-30",
@@ -78,9 +80,9 @@
   "sex": "male",
   "ageMin": 30,
   "ageMax": 39,
-  "population": "Canadian adults, men aged 30–39, full push-ups to failure",
+  "population": "Canadian men 30–39",
   "source": {
-   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "citation": "CSEP-PATH, 2nd ed.",
    "year": 2019,
    "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
   },
@@ -105,7 +107,8 @@
     "min": 30,
     "label": "Excellent"
    }
-  ]
+  ],
+  "tag": "vs Canadian men 30–39"
  },
  {
   "id": "csep-push-up-male-40",
@@ -114,9 +117,9 @@
   "sex": "male",
   "ageMin": 40,
   "ageMax": 49,
-  "population": "Canadian adults, men aged 40–49, full push-ups to failure",
+  "population": "Canadian men 40–49",
   "source": {
-   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "citation": "CSEP-PATH, 2nd ed.",
    "year": 2019,
    "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
   },
@@ -141,7 +144,8 @@
     "min": 25,
     "label": "Excellent"
    }
-  ]
+  ],
+  "tag": "vs Canadian men 40–49"
  },
  {
   "id": "csep-push-up-male-50",
@@ -150,9 +154,9 @@
   "sex": "male",
   "ageMin": 50,
   "ageMax": 59,
-  "population": "Canadian adults, men aged 50–59, full push-ups to failure",
+  "population": "Canadian men 50–59",
   "source": {
-   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "citation": "CSEP-PATH, 2nd ed.",
    "year": 2019,
    "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
   },
@@ -177,7 +181,8 @@
     "min": 21,
     "label": "Excellent"
    }
-  ]
+  ],
+  "tag": "vs Canadian men 50–59"
  },
  {
   "id": "csep-push-up-male-60",
@@ -186,9 +191,9 @@
   "sex": "male",
   "ageMin": 60,
   "ageMax": 69,
-  "population": "Canadian adults, men aged 60–69, full push-ups to failure",
+  "population": "Canadian men 60–69",
   "source": {
-   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "citation": "CSEP-PATH, 2nd ed.",
    "year": 2019,
    "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
   },
@@ -213,6 +218,7 @@
     "min": 18,
     "label": "Excellent"
    }
-  ]
+  ],
+  "tag": "vs Canadian men 60–69"
  }
 ]

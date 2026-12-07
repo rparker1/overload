@@ -34,3 +34,10 @@ export function headline(r: Extract<RankResult, { status: 'percentile' }>): stri
   if (r.clamp === 'below') return `Below ${ordinal(Math.round(r.percentile))} percentile`
   return `Top ${topPercent(r.percentile)}%`
 }
+
+/** Overall rank: mean percentile across lifts with a percentile ranking. Band ratings are never converted. */
+export function overall(list: Ranked[]): { topPercent: number; count: number } | null {
+  const ps = list.flatMap((r) => (r.result.status === 'percentile' ? [r.result.percentile] : []))
+  if (!ps.length) return null
+  return { topPercent: topPercent(ps.reduce((a, b) => a + b, 0) / ps.length), count: ps.length }
+}

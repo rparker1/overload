@@ -28,6 +28,8 @@ export async function loadAll(): Promise<AppData> {
     await Promise.all([...SEED_EXERCISES.map((e) => tx.store.put(e)), tx.done])
     exercises = SEED_EXERCISES
   }
+  const seedIndex = (id: string) => { const i = SEED_EXERCISES.findIndex((e) => e.id === id); return i < 0 ? SEED_EXERCISES.length : i }
+  exercises = [...exercises].sort((a, b) => seedIndex(a.id) - seedIndex(b.id) || a.name.localeCompare(b.name))
   return { version: 1, profile: (await d.get('profile', 'me')) ?? null, exercises, workouts: await d.getAllFromIndex('workouts', 'date') }
 }
 

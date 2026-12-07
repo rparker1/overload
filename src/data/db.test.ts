@@ -25,6 +25,13 @@ describe('db', () => {
     await saveProfile(p)
     expect((await loadAll()).profile).toEqual(p)
   })
+  test('exercises come back in seed order, custom ones after', async () => {
+    await loadAll()
+    const { saveExercise } = await import('./db')
+    await saveExercise({ id: 'a-custom', name: 'A custom', type: 'weighted', repMin: 8, repMax: 12, incrementKg: 2.5 })
+    const ids = (await loadAll()).exercises.map((e) => e.id)
+    expect(ids).toEqual([...SEED_EXERCISES.map((e) => e.id), 'a-custom'])
+  })
   test('replaceAll leaves no stale workouts', async () => {
     await saveWorkout(w('old'))
     await replaceAll({ version: 1, profile: null, exercises: SEED_EXERCISES, workouts: [w('new')] })

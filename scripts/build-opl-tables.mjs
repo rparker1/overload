@@ -80,8 +80,9 @@ export function buildTables(rows, buildDate, minSample = 100) {
     tables.push({
       id: `opl-${exerciseId}-${sex}-${cls}`,
       exerciseId, kind: 'percentile', sex, weightClassKg: cls, n: sorted.length,
-      population: `Competitive powerlifters, raw (no supportive gear), ${sex === 'male' ? 'men' : 'women'}, ${cls === 'open' ? `over ${IPF[sex].at(-1)}` : `up to ${cls}`} kg class, meets ${from} to ${buildDate}, best result per lifter`,
-      source: { citation: 'OpenPowerlifting data (openpowerlifting.org)', year, url: 'https://www.openpowerlifting.org/data' },
+      population: `raw competitive powerlifters, ${sex === 'male' ? 'men' : 'women'}, ${cls === 'open' ? `${IPF[sex].at(-1)}+` : cls} kg class`,
+      tag: `vs powerlifters · ${cls === 'open' ? `${IPF[sex].at(-1)}+` : cls} kg`,
+      source: { citation: 'OpenPowerlifting, last 5 years', year, url: 'https://openpowerlifting.gitlab.io/opl-csv/' },
       points: PERCENTILES.map((p) => [quantile(sorted, p), p]),
     })
   }

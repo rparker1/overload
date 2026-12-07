@@ -10,6 +10,7 @@ export interface RankTable {
   ageMax?: number
   weightClassKg?: number | 'open'
   population: string
+  tag?: string // short label shown on screen
   source: { citation: string; year: number; url?: string }
   points?: [value: number, percentile: number][]
   bands?: { min: number; label: string }[]

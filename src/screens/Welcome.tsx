@@ -31,8 +31,11 @@ export function Welcome() {
   const n = ORDER.indexOf(step)
   return (
     <main className="screen welcome">
-      <div className="steps" aria-hidden="true">
-        {[1, 2, 3].map((i) => <motion.i key={i} animate={{ opacity: i <= n ? 1 : 0.25, scaleX: i === n ? 1 : 0.5 }} transition={spring} />)}
+      <div className="steps">
+        <div className="steps-track" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={3} aria-valuenow={n}>
+          <motion.i initial={false} animate={{ scaleX: n / 3 }} transition={{ type: 'spring', stiffness: 120, damping: 22 }} />
+        </div>
+        <span className="lb">Step {n} of 3</span>
       </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={step} className="welcome-step"
