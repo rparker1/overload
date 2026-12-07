@@ -117,8 +117,8 @@ export function WelcomeIntro({ onStart }: { onStart: () => void }) {
           <Half side={1} stage={stage} calm={calm} />
         </svg>
       </div>
-      <motion.h1 className="intro-title num" initial={calm ? false : { opacity: 0, letterSpacing: '0.6em', filter: 'blur(10px)' }}
-        animate={stage >= WORD ? { opacity: 1, letterSpacing: '0.28em', filter: 'blur(0px)' } : {}}
+      <motion.h1 className="intro-title num" initial={calm ? false : { opacity: 0, letterSpacing: '0.6em' }}
+        animate={stage >= WORD ? { opacity: 1, letterSpacing: '0.28em' } : {}}
         transition={{ duration: 1.1, ease: easeOutExpo }}>Overload</motion.h1>
       <motion.p className="intro-sub" initial={calm ? false : { opacity: 0, y: 8 }} animate={stage >= WORD ? { opacity: 1, y: 0 } : {}}
         transition={{ delay: 0.35, duration: 0.8, ease: easeOutExpo }}>Log the work. Watch it add up.</motion.p>

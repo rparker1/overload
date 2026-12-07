@@ -32,3 +32,8 @@ test('Get started hands over to setup', async () => {
   await user.click(screen.getByRole('button', { name: 'Get started' }))
   expect(onStart).toHaveBeenCalledOnce()
 })
+
+test('the title lands without a blur filter (iPhone Safari draws it as a box)', () => {
+  render(<WelcomeIntro onStart={() => {}} />)
+  expect(screen.getByRole('heading', { name: 'Overload' }).style.filter).toBe('')
+})
