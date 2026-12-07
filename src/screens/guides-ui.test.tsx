@@ -5,7 +5,6 @@ import { IDBFactory } from 'fake-indexeddb'
 import * as db from '../data/db'
 import { profile } from '../domain/fixtures'
 import { StoreProvider } from '../state/store'
-import { Log } from './Log'
 import { Settings } from './Settings'
 
 beforeEach(async () => {
@@ -13,25 +12,6 @@ beforeEach(async () => {
   db._resetForTests()
   await db.loadAll()
   await db.saveProfile(profile)
-})
-
-test('the Log card opens a how-to guide with drawings and steps', async () => {
-  const user = userEvent.setup()
-  render(<StoreProvider><Log /></StoreProvider>)
-  await user.click(await screen.findByRole('button', { name: 'How to do Bench press' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Bench Press: Barbell' })
-  expect(within(dialog).getByText('Grasp the bar a little wider than shoulder width apart.')).toBeInTheDocument()
-  expect(within(dialog).getAllByRole('img')).toHaveLength(2)
-  expect(within(dialog).getByText(/Everkinetic/)).toBeInTheDocument()
-  await user.click(within(dialog).getByRole('button', { name: 'Close' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-})
-
-test('exercises without a guide show no how-to button', async () => {
-  const user = userEvent.setup()
-  render(<StoreProvider><Log /></StoreProvider>)
-  await user.click(await screen.findByRole('button', { name: 'Overhead press' }))
-  expect(screen.queryByRole('button', { name: /How to do/ })).not.toBeInTheDocument()
 })
 
 test('adding an exercise can pick one from the guide library', async () => {

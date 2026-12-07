@@ -2,7 +2,7 @@ import { IconBolt, IconCalendarWeek, IconClock, IconCloudUpload, IconCrown, Icon
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { loadGuides, type Guide } from '../data/guides'
-import { fatigue } from '../domain/fatigue'
+import { REGION_NAMES, fatigue } from '../domain/fatigue'
 import { BodyMap } from '../ui/BodyMap'
 import { useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
@@ -117,8 +117,3 @@ export function Home({ go }: { go: (t: Tab) => void }) {
   )
 }
 
-const REGION_NAMES: Record<string, string> = {
-  chest: 'Chest', 'front-deltoids': 'Front delts', 'back-deltoids': 'Rear delts', biceps: 'Biceps', triceps: 'Triceps', forearm: 'Forearms',
-  abs: 'Abs', obliques: 'Obliques', trapezius: 'Traps', 'upper-back': 'Lats', 'lower-back': 'Lower back', gluteal: 'Glutes',
-  quadriceps: 'Quads', hamstring: 'Hamstrings', calves: 'Calves', 'left-soleus': 'Calves', 'right-soleus': 'Calves', adductor: 'Adductors', abductors: 'Abductors',
-}

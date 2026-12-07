@@ -6,7 +6,7 @@ export type Tab = 'home' | 'log' | 'progress' | 'rank' | 'settings'
 
 const ITEMS = [
   { tab: 'home', label: 'Home', Icon: IconHome },
-  { tab: 'log', label: 'Log', Icon: IconBarbell },
+  { tab: 'log', label: 'Workout', Icon: IconBarbell },
   { tab: 'progress', label: 'Progress', Icon: IconChartLine },
   { tab: 'rank', label: 'Rank', Icon: IconTrophy },
   { tab: 'settings', label: 'Settings', Icon: IconSettings },

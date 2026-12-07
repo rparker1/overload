@@ -38,3 +38,42 @@ describe('db', () => {
     expect((await loadAll()).workouts.map((x) => x.id)).toEqual(['new'])
   })
 })
+
+describe('db version 2', () => {
+  test('a phone with version 1 data keeps it after the upgrade', async () => {
+    const { openDB } = await import('idb')
+    const v1 = await openDB('overload', 1, { upgrade(d) {
+      d.createObjectStore('profile'); d.createObjectStore('exercises', { keyPath: 'id' })
+      d.createObjectStore('workouts', { keyPath: 'id' }).createIndex('date', 'date')
+    } })
+    await v1.put('workouts', w('old'))
+    v1.close()
+    const d = await loadAll()
+    expect(d.workouts.map((x) => x.id)).toEqual(['old'])
+    expect(d.routines).toEqual([])
+    expect(d.plans).toEqual([])
+  })
+  test('routines, plans and the session persist', async () => {
+    const { saveRoutine, deleteRoutine, savePlan, deletePlan, saveSession, loadSession } = await import('./db')
+    await saveRoutine({ id: 'r1', name: 'Push', items: [], repeat: [1] })
+    await saveRoutine({ id: 'r2', name: 'Pull', items: [], repeat: [] })
+    await deleteRoutine('r2')
+    await savePlan({ date: '2026-12-08', name: 'Legs', items: [{ exerciseId: 'squat', sets: 3 }] })
+    await savePlan({ date: '2026-12-09', name: '', items: [] })
+    await deletePlan('2026-12-09')
+    const session = { date: '2026-12-07', name: 'Push', startedAt: 1, elapsedMs: 0, runningSince: null, items: [] }
+    await saveSession(session)
+    const d = await loadAll()
+    expect(d.routines!.map((r) => r.id)).toEqual(['r1'])
+    expect(d.plans!.map((p) => p.date)).toEqual(['2026-12-08'])
+    expect(await loadSession()).toEqual(session)
+    await saveSession(null)
+    expect(await loadSession()).toBeNull()
+  })
+  test('replaceAll swaps routines and plans too', async () => {
+    const { saveRoutine } = await import('./db')
+    await saveRoutine({ id: 'r1', name: 'Push', items: [], repeat: [1] })
+    await replaceAll({ version: 1, profile: null, exercises: SEED_EXERCISES, workouts: [], routines: [{ id: 'r9', name: 'Legs', items: [], repeat: [] }], plans: [] })
+    expect((await loadAll()).routines!.map((r) => r.id)).toEqual(['r9'])
+  })
+})
