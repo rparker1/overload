@@ -1,0 +1,56 @@
+# Overload
+
+A personal, gamified strength-training log. Log sets, earn XP and levels, see trend
+predictions and next-session weight suggestions, and see where your lifts sit against
+published population data.
+
+Runs entirely in the browser. No account, no server: your data lives on your phone.
+
+**Open it:** https://rparker1.github.io/overload/
+
+## Install on iPhone
+
+1. Open the link above in **Safari**.
+2. Tap **Share** → **Add to Home Screen** → **Add**.
+3. Launch it from the home-screen icon. It works offline after the first load.
+
+## Back up your data
+
+Everything is stored on the device, in the browser's storage for this site. If you delete
+the home-screen app or clear Safari's website data, it is gone.
+
+- **Settings → Export** saves a `.json` file (use Files or AirDrop to keep it somewhere safe).
+- **Settings → Import** restores one. Import replaces everything currently in the app.
+- The Home screen nudges you if your last backup is more than 14 days old.
+
+## How the numbers work
+
+- **Estimated 1-rep max:** Epley formula, only from sets of 1–12 reps.
+- **Predictions:** a logarithmic trend fitted to your best estimated max per session; needs at
+  least 4 sessions over 14 days. The shaded band is ±2 standard errors.
+- **Suggestions:** double progression — add reps until the top of the range, then add weight.
+- **XP:** 10 per working set, 25 per workout, 50 per personal best, plus weekly streak and
+  challenge bonuses. Level *n* needs `round(100 × (n − 1)^1.5)` total XP.
+- **Rankings:** percentile against the source population for your sex, age and weight class.
+  Where a source only publishes bands (e.g. push-ups), you get the band, not a percentile.
+  Strength comparisons use competitive powerlifters' tested singles against your *estimated*
+  max, so they are a stiff benchmark.
+
+Sources, licences and method: [docs/sources.md](docs/sources.md).
+
+## Develop
+
+```bash
+npm ci
+npm run dev
+npm test
+npm run build
+```
+
+Pushing to `main` deploys to GitHub Pages via `.github/workflows/pages.yml`.
+
+Ranking tables for strength lifts are generated from the OpenPowerlifting bulk CSV:
+
+```bash
+node scripts/build-opl-tables.mjs path/to/openpowerlifting.csv   # writes src/data/rankings/opl.json
+```
