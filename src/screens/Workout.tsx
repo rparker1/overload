@@ -5,7 +5,8 @@ import { loadGuides, type Guide } from '../data/guides'
 import { REGION_NAMES, regionsFor } from '../domain/fatigue'
 import { addDays, elapsed, lastTopSet, planFor, startSession } from '../domain/schedule'
 import { bodyweightOn, workingSets } from '../domain/strength'
-import type { Exercise, PlanItem, Routine } from '../domain/types'
+import type { Exercise, PlanItem, Routine, WeightUnit } from '../domain/types'
+import { inputWeight, toKg, unitOf } from '../domain/units'
 import { isoWeekStart } from '../domain/xp'
 import { newId, useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
@@ -143,7 +144,7 @@ function DayPanel({ date, adding, setAdding, onStart, onEdit }: {
   const describe = (it: PlanItem) => {
     const ex = exOf(it.exerciseId)
     const unit = ex?.type === 'timed' ? ' s' : ''
-    return [`${it.sets} × ${it.reps ?? '–'}${unit}`, it.kg != null && ex?.type === 'weighted' ? kg(it.kg) : null].filter(Boolean).join(' · ')
+    return [`${it.sets} × ${it.reps ?? '–'}${unit}`, it.kg != null && ex?.type === 'weighted' ? kg(it.kg, unitOf(data.profile)) : null].filter(Boolean).join(' · ')
   }
   // a weekday routine needs an empty plan to skip it; a one-off plan can just go
   const removeSmart = () => (planFor(date, [], routines) ? actions.savePlan({ date, name: '', items: [] }) : actions.deletePlan(date))
@@ -186,11 +187,11 @@ function DayPanel({ date, adding, setAdding, onStart, onEdit }: {
 }
 
 type Row = { exerciseId: string; sets: string; kg: string; reps: string }
-const toRow = (it: PlanItem): Row => ({ exerciseId: it.exerciseId, sets: String(it.sets), kg: it.kg != null ? String(it.kg) : '', reps: it.reps != null ? String(it.reps) : '' })
-const toItem = (r: Row): PlanItem => ({
+const toRow = (u: WeightUnit) => (it: PlanItem): Row => ({ exerciseId: it.exerciseId, sets: String(it.sets), kg: String(inputWeight(it.kg, u)), reps: it.reps != null ? String(it.reps) : '' })
+const toItem = (u: WeightUnit) => (r: Row): PlanItem => ({
   exerciseId: r.exerciseId,
   sets: Math.min(20, Math.max(1, Math.round(Number(r.sets)) || 1)),
-  ...(r.kg !== '' && Number(r.kg) >= 0 ? { kg: Number(r.kg) } : {}),
+  ...(r.kg !== '' && Number(r.kg) >= 0 ? { kg: toKg(Number(r.kg), u) } : {}),
   ...(r.reps !== '' && Number(r.reps) >= 1 ? { reps: Math.round(Number(r.reps)) } : {}),
 })
 
@@ -201,7 +202,7 @@ function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => voi
   const base = isRoutine ? editing.routine : editing
   const [name, setName] = useState(base?.name ?? '')
   const [repeat, setRepeat] = useState<number[]>(isRoutine ? editing.routine?.repeat ?? [] : [])
-  const [rows, setRows] = useState<Row[]>((base?.items ?? []).map(toRow))
+  const [rows, setRows] = useState<Row[]>((base?.items ?? []).map(toRow(unitOf(data.profile))))
   const [history, setHistory] = useState<Exercise | null>(null)
   const exOf = (id: string) => data.exercises.find((e) => e.id === id)
   const set = (i: number, k: keyof Row, v: string) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
@@ -210,7 +211,7 @@ function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => voi
 
   const save = async () => {
     if (!ok) return
-    const items = rows.map(toItem)
+    const items = rows.map(toItem(unitOf(data.profile)))
     if (isRoutine) await actions.saveRoutine({ id: editing.routine?.id ?? newId(), name: name.trim(), items, repeat: [...repeat].sort() })
     else await actions.savePlan({ date: editing.date, name: name.trim(), items })
     onClose()
@@ -222,7 +223,7 @@ function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => voi
   }
   const last = (ex: Exercise) => {
     const top = lastTopSet(ex, data.workouts, today)
-    return top ? `Last: ${setLabel(top, ex, bodyweightOn(data.profile, top.date))} on ${shortDate(top.date)}` : 'Not done yet'
+    return top ? `Last: ${setLabel(top, ex, bodyweightOn(data.profile, top.date), unitOf(data.profile))} on ${shortDate(top.date)}` : 'Not done yet'
   }
 
   return (
@@ -255,8 +256,8 @@ function PlanEditor({ editing, onClose }: { editing: Editing; onClose: () => voi
               <div className="three">
                 <div className="field"><label className="lb" htmlFor={`ed-s-${i}`}>Sets</label>
                   <input id={`ed-s-${i}`} aria-label={`${ex.name} sets`} type="number" inputMode="numeric" min={1} max={20} value={r.sets} onChange={(e) => set(i, 'sets', e.target.value)} /></div>
-                {ex.type === 'weighted' && <div className="field"><label className="lb" htmlFor={`ed-k-${i}`}>kg</label>
-                  <input id={`ed-k-${i}`} aria-label={`${ex.name} weight (kg)`} type="number" inputMode="decimal" min={0} step={0.5} placeholder="Any" value={r.kg} onChange={(e) => set(i, 'kg', e.target.value)} /></div>}
+                {ex.type === 'weighted' && <div className="field"><label className="lb" htmlFor={`ed-k-${i}`}>{unitOf(data.profile)}</label>
+                  <input id={`ed-k-${i}`} aria-label={`${ex.name} weight (${unitOf(data.profile)})`} type="number" inputMode="decimal" min={0} step={0.5} placeholder="Any" value={r.kg} onChange={(e) => set(i, 'kg', e.target.value)} /></div>}
                 <div className="field"><label className="lb" htmlFor={`ed-r-${i}`}>{repsWord === 'reps' ? 'Reps' : 'Seconds'}</label>
                   <input id={`ed-r-${i}`} aria-label={`${ex.name} ${repsWord}`} type="number" inputMode="numeric" min={1} placeholder="Any" value={r.reps} onChange={(e) => set(i, 'reps', e.target.value)} /></div>
               </div>
@@ -292,7 +293,7 @@ function HistorySheet({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
         <div key={w.id} className="plan-line" style={{ alignItems: 'flex-start' }}>
           <span>{shortDate(w.date)}</span>
           <span className="lb" style={{ whiteSpace: 'normal', textAlign: 'right', display: 'block' }}>
-            {workingSets(w, ex.id).map((x) => <div key={x.id}>{setLabel(x, ex, bodyweightOn(data.profile, w.date))}</div>)}
+            {workingSets(w, ex.id).map((x) => <div key={x.id}>{setLabel(x, ex, bodyweightOn(data.profile, w.date), unitOf(data.profile))}</div>)}
           </span>
         </div>
       ))}

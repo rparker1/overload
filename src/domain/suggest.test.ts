@@ -38,3 +38,10 @@ describe('suggestNext', () => {
   test('plank targets five more seconds', () =>
     expect(suggestNext(exercise('plank'), [wo('2026-12-01', [s('plank', 0, 0, { seconds: 60 })])])!.targetSeconds).toBe(65))
 })
+
+test('pound users step up 5 lb', () => {
+  const lb = 0.45359237
+  const ex = bench
+  const w = { id: 'w', date: '2026-12-01', sets: [1, 2, 3].map((i) => ({ id: `s${i}`, exerciseId: ex.id, kg: 135 * lb, reps: ex.repMax, done: true, warmup: false })) }
+  expect(suggestNext(ex, [w], 'lb')!.kg! / lb).toBeCloseTo(140, 6)
+})

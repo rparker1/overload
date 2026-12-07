@@ -1,3 +1,4 @@
+import { fromKg, toKg, unitOf } from '../domain/units'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { IconHistory, IconRuler2, IconX } from '@tabler/icons-react'
@@ -18,8 +19,11 @@ export function BodyProgress() {
   const keys: BodyKey[] = ['bodyweight', ...MEASURES.map((m) => m.key).filter((k) => p.track?.includes(k))]
   const [sel, setSel] = useState<BodyKey>('bodyweight')
   const key = keys.includes(sel) ? sel : 'bodyweight'
-  const info = measureInfo(key)
-  const pts = series(p, key)
+  const u = unitOf(p)
+  const lb = key === 'bodyweight' && u === 'lb'
+  // Bodyweight is stored in kg; pound users see and type pounds.
+  const info = lb ? { ...measureInfo(key), unit: 'lb', min: 55, max: 772 } : measureInfo(key)
+  const pts = lb ? series(p, key).map((x) => ({ ...x, value: fromKg(x.value, 'lb') })) : series(p, key)
   const [entry, setEntry] = useState('')
   const value = Number(entry)
   const ok = entry !== '' && value >= info.min && value <= info.max
@@ -27,7 +31,7 @@ export function BodyProgress() {
 
   const save = async () => {
     if (!ok || key === 'bmi') return
-    await actions.saveProfile(recordMeasure(p, key, value, todayLocal()))
+    await actions.saveProfile(recordMeasure(p, key, lb ? toKg(value, 'lb') : value, todayLocal()))
     setEntry('')
   }
   const remove = async (date: string) => {

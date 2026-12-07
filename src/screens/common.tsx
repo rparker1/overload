@@ -1,7 +1,8 @@
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { stagger } from '../ui/motion'
-import type { Exercise, WorkSet } from '../domain/types'
+import type { Exercise, WorkSet, WeightUnit } from '../domain/types'
+import { fmtWeight } from '../domain/units'
 
 /** Screen wrapper: staggers its glass children in and rises as a whole on tab change. */
 export function Screen({ children }: { children: ReactNode }) {
@@ -13,7 +14,8 @@ export function Screen({ children }: { children: ReactNode }) {
   )
 }
 
-export const kg = (v: number) => `${Number(v.toFixed(1)).toLocaleString('en-GB')} kg`
+/** A stored kg weight in the user's unit. */
+export const kg = (v: number, u: WeightUnit = 'kg') => fmtWeight(v, u)
 export const half = (v: number) => Math.round(v * 2) / 2
 
 export function greeting(d = new Date()) {
@@ -24,11 +26,11 @@ export function greeting(d = new Date()) {
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000)
 
 /** `bw` turns a bodyweight exercise's added weight into the total moved. */
-export function setLabel(s: WorkSet, ex: Exercise, bw: number | null = null) {
+export function setLabel(s: WorkSet, ex: Exercise, bw: number | null = null, u: WeightUnit = 'kg') {
   if (ex.type === 'timed') return `${s.seconds ?? 0} s`
   if (ex.type === 'bodyweight-reps') return `${s.reps} reps`
-  if (ex.addBodyweight) return `${bw != null ? kg(bw + s.kg) : `BW + ${kg(s.kg)}`} × ${s.reps}`
-  return `${kg(s.kg)} × ${s.reps}`
+  if (ex.addBodyweight) return `${bw != null ? kg(bw + s.kg, u) : `BW + ${kg(s.kg, u)}`} × ${s.reps}`
+  return `${kg(s.kg, u)} × ${s.reps}`
 }
 
 export const clock = (ms: number) => {

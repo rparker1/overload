@@ -89,3 +89,13 @@ describe('workoutReview', () => {
   test('a day with no workout reviews as empty', () =>
     expect(workoutReview(app([]), T)).toEqual({ prs: [], broken: [], nearly: [], sets: 0 }))
 })
+
+describe('pound users', () => {
+  test('plate milestones use 45 lb plates', () => {
+    const lb = { ...app([]).profile!, unit: 'lb' as const }
+    const d = { ...app([wo('2026-12-01', [s('bench-press', 225 * 0.45359237, 1)])]), profile: lb }
+    const ms = milestonesFor(d, exercise('bench-press'), d.workouts)
+    expect(ms.map((m) => m.label).slice(0, 3)).toEqual(['135 lb · 1 plate', '225 lb · 2 plates', '315 lb · 3 plates'])
+    expect(ms[1].reached).toBe(true)
+  })
+})
