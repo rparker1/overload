@@ -44,8 +44,15 @@ const EMPTY: AppData = { version: 1, profile: null, exercises: [], workouts: [] 
 
 export function StoreProvider({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) {
   const [data, setData] = useState<AppData | null>(null)
-  const today = todayLocal()
+  const [today, setToday] = useState(todayLocal)
   useEffect(() => { db.loadAll().then(setData) }, [])
+  useEffect(() => {
+    // iOS resumes a home-screen app without reloading, so "today" must be re-read on return and after midnight
+    const tick = () => setToday(todayLocal())
+    document.addEventListener('visibilitychange', tick)
+    const id = setInterval(tick, 60_000)
+    return () => { document.removeEventListener('visibilitychange', tick); clearInterval(id) }
+  }, [])
   const derived = useDerived(data ?? EMPTY, today)
 
   const upsert = <T extends { id: string }>(list: T[], item: T) =>

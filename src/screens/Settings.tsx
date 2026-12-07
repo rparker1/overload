@@ -59,6 +59,10 @@ export function Settings() {
       const next = await actions.importBackup(await f.text())
       if (!confirm(`Replace everything on this phone with this backup (${next.workouts.length} workouts)? This can't be undone.`)) return
       await actions.applyBackup(next)
+      if (next.profile) { // otherwise Save profile would write the pre-import values back
+        setSex(next.profile.sex); setDob(next.profile.dob); setTarget(String(next.profile.weeklyTarget))
+        setBw(String(bodyweightOn(next.profile, todayLocal()) ?? ''))
+      }
       setMsg('Backup restored.')
     } catch (e) {
       setMsg(e instanceof ImportError ? e.message : 'That file could not be read.')

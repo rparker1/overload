@@ -46,10 +46,11 @@ export function Log({ onXp }: { onXp?: (xp: number, pr: string | null) => void }
     if (!valid) return
     const set: WorkSet = { id: newId(), exerciseId: ex.id, kg: needsWeight ? w : 0, reps: timed ? 0 : r, ...(timed ? { seconds: r } : {}), done: true, warmup }
     const workout: Workout = todays ? { ...todays, sets: [...todays.sets, set] } : { id: newId(), date: today, sets: [set] }
-    const prior = Math.max(-Infinity, ...history.map((h) => sessionMetric(h, ex, data.profile) ?? -Infinity),
-      ...(todays ? [sessionMetric(todays, ex, data.profile) ?? -Infinity] : []))
+    const prior = Math.max(-Infinity, ...history.map((h) => sessionMetric(h, ex, data.profile) ?? -Infinity))
+    const before = (todays && sessionMetric(todays, ex, data.profile)) ?? -Infinity
     const now = sessionMetric(workout, ex, data.profile)
-    const pr = !warmup && Number.isFinite(prior) && now != null && now > prior ? ex.name : null
+    // computeXp pays one PR per exercise per session, so only the first set past the old best reports it
+    const pr = !warmup && Number.isFinite(prior) && now != null && now > prior && before <= prior ? ex.name : null
     await actions.saveWorkout(workout)
     if (!warmup) onXp?.(todays?.sets.some((x) => x.done && !x.warmup) ? 10 : 35, pr) // first working set of the day also earns the workout XP
   }
