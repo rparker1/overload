@@ -6,7 +6,12 @@ import { StoreProvider, useStore } from './state/store'
 import { Nav, type Tab } from './ui/Nav'
 import { Welcome } from './screens/Welcome'
 import { Home } from './screens/Home'
-import { Log } from './screens/Log'
+import { Workout } from './screens/Workout'
+import { WorkoutMode } from './screens/WorkoutMode'
+import { elapsed } from './domain/schedule'
+import { clock } from './screens/common'
+import { IconPlayerPlayFilled } from '@tabler/icons-react'
+import { motion } from 'motion/react'
 import { Progress } from './screens/Progress'
 import { Rank } from './screens/Rank'
 import { Settings } from './screens/Settings'
@@ -20,7 +25,7 @@ const BLOBS: Record<Tab, { top: string; left: string; size: number; o: number }>
 }
 
 function Shell() {
-  const { data, derived } = useStore()
+  const { data, derived, session, actions } = useStore()
   const [tab, setTab] = useState<Tab>('home')
   const [floats, setFloats] = useState<Float[]>([])
   const [banner, setBanner] = useState<Banner | null>(null)
@@ -42,19 +47,30 @@ function Shell() {
   }
   const b = BLOBS[data.profile ? tab : 'home']
   return (
-    <div className="app">
+    <div className={`app${session && session.runningSince == null ? ' has-resume' : ''}`}>
       <div className="blob" style={{ top: b.top, left: b.left, width: b.size, height: b.size, opacity: b.o, transition: 'all .9s cubic-bezier(.16,1,.3,1)' }} />
       <div className="blob" style={{ bottom: '8%', right: '-20%', width: 180, height: 180, opacity: 0.22 }} />
-      {!data.profile ? <Welcome /> : (
+      {!data.profile ? <Welcome /> : session?.runningSince != null ? <WorkoutMode onXp={onXp} /> : (
         <>
           <AnimatePresence mode="wait">
             {tab === 'home' && <Home key="home" go={setTab} />}
-            {tab === 'log' && <Log key="log" onXp={onXp} />}
+            {tab === 'log' && <Workout key="log" />}
             {tab === 'progress' && <Progress key="progress" />}
             {tab === 'rank' && <Rank key="rank" />}
             {tab === 'settings' && <Settings key="settings" />}
           </AnimatePresence>
+          {session && (
+            <motion.button type="button" className="resume-bar" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+              onClick={() => actions.saveSession({ ...session, runningSince: Date.now() })}>
+              <span className="row" style={{ gap: 8 }}><IconPlayerPlayFilled size={16} />Resume workout</span>
+              <span className="num" style={{ fontWeight: 300 }}>{clock(elapsed(session, Date.now()))}</span>
+            </motion.button>
+          )}
           <Nav tab={tab} onChange={setTab} />
+        </>
+      )}
+      {data.profile && ( // above workout mode too, so ticking a set still celebrates
+        <>
           <XpFloats floats={floats} />
           <PrBanner banner={banner} />
           <AnimatePresence>{levelUp != null && <LevelUp key="lvl" level={levelUp} onDone={() => setLevelUp(null)} />}</AnimatePresence>

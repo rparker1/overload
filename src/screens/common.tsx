@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { stagger } from '../ui/motion'
+import type { Exercise, WorkSet } from '../domain/types'
 
 /** Screen wrapper: staggers its glass children in and rises as a whole on tab change. */
 export function Screen({ children }: { children: ReactNode }) {
@@ -21,3 +22,18 @@ export function greeting(d = new Date()) {
 }
 
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000)
+
+/** `bw` turns a bodyweight exercise's added weight into the total moved. */
+export function setLabel(s: WorkSet, ex: Exercise, bw: number | null = null) {
+  if (ex.type === 'timed') return `${s.seconds ?? 0} s`
+  if (ex.type === 'bodyweight-reps') return `${s.reps} reps`
+  if (ex.addBodyweight) return `${bw != null ? kg(bw + s.kg) : `BW + ${kg(s.kg)}`} × ${s.reps}`
+  return `${kg(s.kg)} × ${s.reps}`
+}
+
+export const clock = (ms: number) => {
+  const t = Math.max(0, Math.floor(ms / 1000))
+  const [h, m, s] = [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60]
+  const p = (n: number) => String(n).padStart(2, '0')
+  return h ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`
+}

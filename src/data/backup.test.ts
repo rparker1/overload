@@ -33,5 +33,13 @@ describe('backup', () => {
     expect(reason(mutate((d) => { d.profile.track = ['shoe size'] }))).toMatch(/profile/i))
   test('importJson rejects a silly height', () =>
     expect(reason(mutate((d) => { d.profile.heightCm = -3 }))).toMatch(/profile/i))
+  test('round trip keeps routines and plans', () => {
+    const d: AppData = { ...data, routines: [{ id: 'r1', name: 'Push', items: [{ exerciseId: 'squat', sets: 3, kg: 100, reps: 8 }], repeat: [1, 4] }], plans: [{ date: '2026-12-08', name: '', items: [] }] }
+    expect(importJson(exportJson(d))).toEqual(d)
+  })
+  test('importJson rejects a damaged routine', () =>
+    expect(reason(mutate((d) => { d.routines = [{ id: 'r1', name: 'Push', items: [{ exerciseId: 'ghost', sets: 3 }], repeat: [] }] }))).toMatch(/routine/i))
+  test('importJson rejects a damaged plan', () =>
+    expect(reason(mutate((d) => { d.plans = [{ date: 'Tuesday', name: '', items: [] }] }))).toMatch(/plan/i))
   test('accepts a null profile', () => expect(reason(mutate((d) => { d.profile = null }))).toBe('accepted'))
 })

@@ -50,4 +50,25 @@ export interface AppData {
   profile: Profile | null
   exercises: Exercise[]
   workouts: Workout[]
+  routines?: Routine[]
+  plans?: Plan[]
+}
+
+/** One exercise in a routine or plan. `kg` is what the user sees (total weight for pull-ups and dips); `reps` is seconds for timed exercises. */
+export interface PlanItem { exerciseId: string; sets: number; kg?: number; reps?: number }
+/** `repeat`: ISO weekdays, 1 = Monday. */
+export interface Routine { id: string; name: string; items: PlanItem[]; repeat: number[] }
+/** One-off plan for a date; beats a repeating routine. Empty `items` = rest day. */
+export interface Plan { date: string; name: string; items: PlanItem[]; routineId?: string }
+
+/** `kg` as shown (total for bodyweight lifts); `reps` holds seconds for timed exercises. */
+export interface SessionSet { id: string; kg: number | null; reps: number | null; warmup: boolean; done: boolean }
+/** A workout in progress. Open while `runningSince` is set; paused when it is null. */
+export interface Session {
+  date: string
+  name: string
+  startedAt: number
+  elapsedMs: number
+  runningSince: number | null
+  items: { exerciseId: string; sets: SessionSet[] }[]
 }
