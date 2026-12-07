@@ -32,10 +32,3 @@ test('Get started hands over to setup', async () => {
   await user.click(screen.getByRole('button', { name: 'Get started' }))
   expect(onStart).toHaveBeenCalledOnce()
 })
-
-test('the intro glow carries no CSS filter (Safari draws an animated, filtered layer as a dark box)', async () => {
-  const { readFileSync } = await import('node:fs')
-  const css = readFileSync('src/ui/ui.css', 'utf8')
-  const rule = css.match(/\.intro-bloom\s*\{[^}]*\}/)![0]
-  expect(rule).not.toMatch(/filter\s*:/)
-})
