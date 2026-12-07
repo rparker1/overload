@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { LevelUp } from './ui/LevelUp'
+import { WorkoutReview } from './screens/WorkoutReview'
 import { PrBanner, XpFloats, type Banner, type Float } from './ui/Celebrations'
 import { StoreProvider, useStore } from './state/store'
 import { Nav, type Tab } from './ui/Nav'
@@ -30,6 +31,7 @@ function Shell() {
   const [floats, setFloats] = useState<Float[]>([])
   const [banner, setBanner] = useState<Banner | null>(null)
   const [levelUp, setLevelUp] = useState<number | null>(null)
+  const [review, setReview] = useState<string | null>(null)
   const prevLevel = useRef(derived.level.level)
   useEffect(() => {
     if (derived.level.level > prevLevel.current) setLevelUp(derived.level.level)
@@ -50,7 +52,7 @@ function Shell() {
     <div className={`app${session && session.runningSince == null ? ' has-resume' : ''}`}>
       <div className="blob" style={{ top: b.top, left: b.left, width: b.size, height: b.size, opacity: b.o, transition: 'all .9s cubic-bezier(.16,1,.3,1)' }} />
       <div className="blob" style={{ bottom: '8%', right: '-20%', width: 180, height: 180, opacity: 0.22 }} />
-      {!data.profile ? <Welcome /> : session?.runningSince != null ? <WorkoutMode onXp={onXp} /> : (
+      {!data.profile ? <Welcome /> : session?.runningSince != null ? <WorkoutMode onXp={onXp} onFinish={setReview} /> : (
         <>
           <AnimatePresence mode="wait">
             {tab === 'home' && <Home key="home" go={setTab} />}
@@ -73,6 +75,7 @@ function Shell() {
         <>
           <XpFloats floats={floats} />
           <PrBanner banner={banner} />
+          {review && <WorkoutReview date={review} onClose={() => setReview(null)} />}
           <AnimatePresence>{levelUp != null && <LevelUp key="lvl" level={levelUp} onDone={() => setLevelUp(null)} />}</AnimatePresence>
         </>
       )}

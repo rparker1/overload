@@ -38,3 +38,16 @@ Research notes, including sources considered and rejected, were checked on 2026-
 - **react-body-highlighter 2.0.5** — front and back body outline polygons, split by muscle group.
   Source: https://github.com/GV79/react-body-highlighter. Licence: MIT (copyright 2020 GV79); notice kept in `src/data/bodymap.ts`.
   Only the polygon data is used; colouring and layout are Overload's own.
+
+## Milestones (`src/domain/achievements.ts`)
+
+These are gym conventions, not standards from any governing body. Overload labels them as milestones, never as rankings.
+
+- **Plate milestones** — a 20 kg bar with one, two, three or four 20 kg plates per side (60/100/140/180/220 kg), after the "1/2/3/4 plate club" (135/225/315/405 lb press/bench/squat/deadlift).
+  Sources: https://repstack.pages.dev/strength-standards/1-2-3-4-plate-club/ and https://strengthjourneys-git-main-wayneschullers-projects.vercel.app/plate-milestones. The kg figures are the usual metric loading, slightly under the lb originals.
+- **Bodyweight ratios** — bench 1×, squat 1.5×, deadlift 2× bodyweight: https://bodybuilding.com/content/8-gym-benchmarks-everyone-can-achieve.html and https://www.artofmanliness.com/health-fitness/fitness/strength-benchmarks-for-men/.
+  Overhead press 1× is FitnessVolt's "excellent" tier (https://fitnessvolt.com/strength-standards/); sources disagree on the press. Barbell row 1× is Overload's own choice; no source found.
+- **Pull-ups 10 and 20, push-ups 50** — https://fitnessvolt.com/20-pull-ups-and-50-push-ups/ and https://www.active.com/fitness/articles/15-workout-milestones-every-fit-person-should-reach.
+- **Plank 1 minute** — same sources. The 2- and 5-minute tiers, 100 push-ups, 10/20 dips and the first pull-up are Overload's own stretch goals; no source found.
+- **Counting** — a weighted milestone needs that weight on the bar in one working set, at any reps (no estimated maxes). Warm-ups never count. "Nearly" means within 5% in one workout.
+- **Trophies** — percentile from the cited ranking tables above: beat 50% bronze, 70% silver, 90% gold. The squat, bench and deadlift tables compare against competitive powerlifters.
