@@ -96,7 +96,7 @@
 .datewheel { position: relative; display: grid; grid-template-columns: 0.8fr 1fr 1.2fr; padding: 0 8px; height: 200px; overflow: hidden; }
 .datewheel-band { position: absolute; left: 8px; right: 8px; top: 80px; height: 40px; border-radius: 12px; pointer-events: none;
   background: rgba(255,74,28,.14); border: 1px solid rgba(255,74,28,.45); box-shadow: 0 0 22px rgba(255,74,28,.2); }
-.wheel { position: relative; height: 200px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 80px 0; outline: none;
+.wheel { position: relative; height: 200px; overflow-y: auto; overflow-x: hidden; touch-action: pan-y; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 80px 0; outline: none;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent); }
 .wheel::-webkit-scrollbar { display: none; }
 .wheel-item { height: 40px; display: grid; place-items: center; scroll-snap-align: center; font-family: var(--font-num); font-weight: 300; font-size: 17px;
