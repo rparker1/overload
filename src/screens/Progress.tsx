@@ -9,6 +9,7 @@ import { RollingNumber } from '../ui/RollingNumber'
 import { TrendChart } from '../ui/TrendChart'
 import { spring } from '../ui/motion'
 import { Screen, half } from './common'
+import { BodyProgress } from './Body'
 
 const unit = (ex: Exercise) => (ex.type === 'timed' ? 's' : ex.type === 'bodyweight-reps' ? 'reps' : 'kg')
 const metricName = (ex: Exercise) => (ex.type === 'timed' ? 'Best hold' : ex.type === 'bodyweight-reps' ? 'Best set' : 'Estimated max')
@@ -19,10 +20,20 @@ export function Progress() {
   const withData = data.exercises.filter((e) => derived.metricsByExercise.has(e.id))
   const [exId, setExId] = useState(withData[0]?.id)
   const ex = withData.find((e) => e.id === exId) ?? withData[0]
+  const [view, setView] = useState<'lifts' | 'body'>('lifts')
+  const header = (
+    <motion.div className="row" variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}>
+      <h1 className="h1">Progress</h1>
+      <div className="chips" role="group" aria-label="Progress view" style={{ margin: 0, padding: 0 }}>
+        {(['lifts', 'body'] as const).map((v) => <button key={v} type="button" className={view === v ? 'chip on' : 'chip'} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'lifts' ? 'Lifts' : 'Body'}</button>)}
+      </div>
+    </motion.div>
+  )
 
+  if (view === 'body') return <Screen>{header}<BodyProgress /></Screen>
   if (!ex) return (
     <Screen>
-      <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}><h1 className="h1">Progress</h1></motion.div>
+      {header}
       <Glass><p className="empty">Log a workout and your trends and predictions appear here.</p></Glass>
     </Screen>
   )
@@ -48,7 +59,7 @@ export function Progress() {
 
   return (
     <Screen>
-      <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}><h1 className="h1">Progress</h1></motion.div>
+      {header}
       <motion.div className="chips" variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}>
         {withData.map((e) => (
           <button key={e.id} type="button" className={e.id === ex.id ? 'chip on' : 'chip'} onClick={() => setExId(e.id)}>

@@ -13,7 +13,8 @@ test('first run: welcome → profile → home at level 1 → log a set → 35 XP
   await user.click(within(within(dob).getByRole('listbox', { name: 'Month' })).getByRole('option', { name: 'May' }))
   await user.click(screen.getByRole('button', { name: 'Continue' }))
   await user.type(await screen.findByLabelText('Bodyweight (kg)'), '80')
-  await user.click(screen.getByRole('button', { name: 'Start' }))
+  await user.click(screen.getByRole('button', { name: 'Continue' }))
+  await user.click(await screen.findByRole('button', { name: 'Start' }))
 
   expect(await screen.findByText(/Level 1 → 2/)).toBeInTheDocument()
 

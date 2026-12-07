@@ -42,6 +42,12 @@ the home-screen app or clear Safari's website data, it is gone.
 
 Sources, licences and method: [docs/sources.md](docs/sources.md).
 
+## Body tracking
+
+Bodyweight is tracked from the value you enter at setup. Setup also asks which other measurements you want: waist, chest, arms, thighs, hips, body fat % or BMI (BMI asks for your height once and is worked out from your bodyweight). Change the list in Settings. See the trends under Progress → Body.
+
+Pull-ups and dips take the total weight moved. The box starts at your bodyweight; add a belt and type the total. Only the added part is stored, so older sessions and rankings are unaffected.
+
 ## Develop
 
 ```bash
