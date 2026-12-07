@@ -1,0 +1,128 @@
+import { motion } from 'motion/react'
+import { useRef, useState } from 'react'
+import { IconDownload, IconPlus, IconUpload, IconUser } from '@tabler/icons-react'
+import { todayLocal, useStore } from '../state/store'
+import { exportJson } from '../data/backup'
+import { ImportError } from '../data/backup'
+import { RANK_TABLES } from '../data/rankings'
+import { bodyweightOn } from '../domain/strength'
+import type { ExerciseType, Sex } from '../domain/types'
+import { Glass } from '../ui/Glass'
+import { Screen } from './common'
+import { DateWheel } from '../ui/DateWheel'
+
+export function Settings() {
+  const { data, actions } = useStore()
+  const p = data.profile!
+  const [sex, setSex] = useState<Sex>(p.sex)
+  const [dob, setDob] = useState(p.dob)
+  const [bw, setBw] = useState(String(bodyweightOn(p, todayLocal()) ?? ''))
+  const [target, setTarget] = useState(String(p.weeklyTarget))
+  const [msg, setMsg] = useState<string | null>(null)
+  const [name, setName] = useState('')
+  const [type, setType] = useState<ExerciseType>('weighted')
+  const file = useRef<HTMLInputElement>(null)
+
+  const saveProfile = async () => {
+    const kgNum = Number(bw)
+    const t = Number(target)
+    if (!(kgNum >= 25 && kgNum <= 350) || !(t >= 1 && t <= 7) || !dob) return setMsg('Check the profile values.')
+    const today = todayLocal()
+    const bodyweights = bodyweightOn(p, today) === kgNum ? p.bodyweights : [...p.bodyweights.filter((b) => b.date !== today), { date: today, kg: kgNum }]
+    await actions.saveProfile({ ...p, sex, dob, weeklyTarget: t, bodyweights })
+    setMsg('Profile saved.')
+  }
+
+  const exportBackup = async () => {
+    const name = `overload-backup-${todayLocal()}.json`
+    const blob = new Blob([exportJson(data)], { type: 'application/json' })
+    const f = new File([blob], name, { type: 'application/json' })
+    try {
+      if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: 'Overload backup' })
+      else {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(blob)
+        a.download = name
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+      }
+      await actions.markBackedUp()
+      setMsg('Backup saved. Keep it somewhere safe, like iCloud Drive.')
+    } catch {
+      setMsg('Backup cancelled.')
+    }
+  }
+
+  const importBackup = async (f: File | undefined) => {
+    if (!f) return
+    try {
+      const next = await actions.importBackup(await f.text())
+      if (!confirm(`Replace everything on this phone with this backup (${next.workouts.length} workouts)? This can't be undone.`)) return
+      await actions.applyBackup(next)
+      setMsg('Backup restored.')
+    } catch (e) {
+      setMsg(e instanceof ImportError ? e.message : 'That file could not be read.')
+    } finally {
+      if (file.current) file.current.value = ''
+    }
+  }
+
+  const addExercise = async () => {
+    const n = name.trim()
+    if (!n) return
+    const id = n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || crypto.randomUUID()
+    if (data.exercises.some((e) => e.id === id)) return setMsg(`${n} already exists.`)
+    await actions.saveExercise(type === 'weighted'
+      ? { id, name: n, type, repMin: 8, repMax: 12, incrementKg: 2.5 }
+      : { id, name: n, type, repMin: 0, repMax: 0, incrementKg: 0 })
+    setName('')
+    setMsg(`${n} added.`)
+  }
+
+  const sources = [...new Map(RANK_TABLES.map((t) => [t.source.citation, t.source])).values()]
+
+  return (
+    <Screen>
+      <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}><h1 className="h1">Settings</h1></motion.div>
+      {msg && <motion.div className="toast-inline" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{msg}</motion.div>}
+      <Glass>
+        <div className="lb" style={{ marginBottom: 10 }}><IconUser size={15} />Profile</div>
+        <div className="two">
+          <div className="field"><label className="lb" htmlFor="s-sex">Sex</label>
+            <select id="s-sex" value={sex} onChange={(e) => setSex(e.target.value as Sex)}><option value="male">Male</option><option value="female">Female</option></select></div>
+          <div className="field"><label className="lb" htmlFor="s-bw">Bodyweight (kg)</label>
+            <input id="s-bw" type="number" inputMode="decimal" step={0.1} value={bw} onChange={(e) => setBw(e.target.value)} /></div>
+          <div className="field"><label className="lb" htmlFor="s-t">Workouts a week</label>
+            <input id="s-t" type="number" inputMode="numeric" min={1} max={7} value={target} onChange={(e) => setTarget(e.target.value)} /></div>
+        </div>
+        <div className="lb" style={{ margin: '12px 0 6px' }}>Date of birth</div>
+        <DateWheel label="Date of birth" value={dob} onChange={setDob} />
+        <motion.button type="button" className="btn-primary" style={{ marginTop: 12 }} whileTap={{ scale: 0.96 }} onClick={saveProfile}>Save profile</motion.button>
+      </Glass>
+      <Glass>
+        <div className="lb" style={{ marginBottom: 6 }}>Backup</div>
+        <p className="empty">Your data lives only on this phone. Export a backup regularly.{p.lastBackup ? ` Last backup: ${new Date(p.lastBackup).toLocaleDateString('en-GB')}.` : ''}</p>
+        <div className="two" style={{ marginTop: 10 }}>
+          <motion.button type="button" className="pill glass" whileTap={{ scale: 0.95 }} onClick={exportBackup}><IconDownload size={16} />Export</motion.button>
+          <motion.button type="button" className="pill glass" whileTap={{ scale: 0.95 }} onClick={() => file.current?.click()}><IconUpload size={16} />Import</motion.button>
+        </div>
+        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => importBackup(e.target.files?.[0])} />
+      </Glass>
+      <Glass>
+        <div className="lb" style={{ marginBottom: 8 }}>Exercises</div>
+        {data.exercises.map((e) => <div key={e.id} className="list-row"><span>{e.name}</span><span className="lb">{e.type === 'weighted' ? `${e.repMin}–${e.repMax} reps · +${e.incrementKg} kg` : e.type === 'timed' ? 'timed' : 'reps'}</span></div>)}
+        <div className="two" style={{ marginTop: 10 }}>
+          <div className="field"><label className="lb" htmlFor="n-name">New exercise</label><input id="n-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Incline press" /></div>
+          <div className="field"><label className="lb" htmlFor="n-type">Type</label>
+            <select id="n-type" value={type} onChange={(e) => setType(e.target.value as ExerciseType)}><option value="weighted">Weights</option><option value="bodyweight-reps">Reps only</option><option value="timed">Timed</option></select></div>
+        </div>
+        <motion.button type="button" className="pill glass" style={{ marginTop: 10, width: '100%' }} whileTap={{ scale: 0.95 }} onClick={addExercise}><IconPlus size={16} />Add exercise</motion.button>
+      </Glass>
+      <Glass>
+        <div className="lb" style={{ marginBottom: 6 }}>Ranking sources</div>
+        {sources.length ? sources.map((s) => <p key={s.citation} className="empty">{s.citation} ({s.year}){s.url ? ` — ${s.url}` : ''}</p>)
+          : <p className="empty">No verified ranking sources bundled yet.</p>}
+      </Glass>
+    </Screen>
+  )
+}

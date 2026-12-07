@@ -92,13 +92,16 @@ async function main(csvPath, minSample) {
   const rl = createInterface({ input: createReadStream(csvPath), crlfDelay: Infinity })
   let header = null
   const rows = []
+  const buildDate = new Date().toISOString().slice(0, 10)
+  const from = minusYears(buildDate, 5)
   for await (const line of rl) {
     if (!header) { header = parseCsvLine(line); continue }
     const v = parseCsvLine(line)
-    if (v[header.indexOf('Equipment')] !== 'Raw') continue // keep memory down
+    // keep memory down: only rows buildTables could use
+    if (v[header.indexOf('Equipment')] !== 'Raw' || !(v[header.indexOf('Date')] >= from) || !(Number(v[header.indexOf('BodyweightKg')]) > 0)) continue
     rows.push(Object.fromEntries(['Name', 'Sex', 'Event', 'Equipment', 'BodyweightKg', 'Best3SquatKg', 'Best3BenchKg', 'Best3DeadliftKg', 'Date'].map((k) => [k, v[header.indexOf(k)]])))
   }
-  const tables = buildTables(rows, new Date().toISOString().slice(0, 10), minSample)
+  const tables = buildTables(rows, buildDate, minSample)
   const out = new URL('../src/data/rankings/opl.json', import.meta.url)
   writeFileSync(out, JSON.stringify(tables.map((t) => ({ ...t, points: t.points.map(([v, p]) => [Math.round(v * 10) / 10, p]) }))) + '\n')
   console.log(`wrote ${tables.length} tables from ${rows.length} raw entries → ${fileURLToPath(out)}`)

@@ -1,0 +1,218 @@
+[
+ {
+  "id": "csep-push-up-male-15",
+  "exerciseId": "push-up",
+  "kind": "bands",
+  "sex": "male",
+  "ageMin": 15,
+  "ageMax": 19,
+  "population": "Canadian adults, men aged 15–19, full push-ups to failure",
+  "source": {
+   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "year": 2019,
+   "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
+  },
+  "bands": [
+   {
+    "min": 0,
+    "label": "Needs improvement"
+   },
+   {
+    "min": 18,
+    "label": "Fair"
+   },
+   {
+    "min": 23,
+    "label": "Good"
+   },
+   {
+    "min": 29,
+    "label": "Very good"
+   },
+   {
+    "min": 39,
+    "label": "Excellent"
+   }
+  ]
+ },
+ {
+  "id": "csep-push-up-male-20",
+  "exerciseId": "push-up",
+  "kind": "bands",
+  "sex": "male",
+  "ageMin": 20,
+  "ageMax": 29,
+  "population": "Canadian adults, men aged 20–29, full push-ups to failure",
+  "source": {
+   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "year": 2019,
+   "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
+  },
+  "bands": [
+   {
+    "min": 0,
+    "label": "Needs improvement"
+   },
+   {
+    "min": 17,
+    "label": "Fair"
+   },
+   {
+    "min": 22,
+    "label": "Good"
+   },
+   {
+    "min": 29,
+    "label": "Very good"
+   },
+   {
+    "min": 36,
+    "label": "Excellent"
+   }
+  ]
+ },
+ {
+  "id": "csep-push-up-male-30",
+  "exerciseId": "push-up",
+  "kind": "bands",
+  "sex": "male",
+  "ageMin": 30,
+  "ageMax": 39,
+  "population": "Canadian adults, men aged 30–39, full push-ups to failure",
+  "source": {
+   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "year": 2019,
+   "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
+  },
+  "bands": [
+   {
+    "min": 0,
+    "label": "Needs improvement"
+   },
+   {
+    "min": 12,
+    "label": "Fair"
+   },
+   {
+    "min": 17,
+    "label": "Good"
+   },
+   {
+    "min": 22,
+    "label": "Very good"
+   },
+   {
+    "min": 30,
+    "label": "Excellent"
+   }
+  ]
+ },
+ {
+  "id": "csep-push-up-male-40",
+  "exerciseId": "push-up",
+  "kind": "bands",
+  "sex": "male",
+  "ageMin": 40,
+  "ageMax": 49,
+  "population": "Canadian adults, men aged 40–49, full push-ups to failure",
+  "source": {
+   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "year": 2019,
+   "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
+  },
+  "bands": [
+   {
+    "min": 0,
+    "label": "Needs improvement"
+   },
+   {
+    "min": 10,
+    "label": "Fair"
+   },
+   {
+    "min": 13,
+    "label": "Good"
+   },
+   {
+    "min": 17,
+    "label": "Very good"
+   },
+   {
+    "min": 25,
+    "label": "Excellent"
+   }
+  ]
+ },
+ {
+  "id": "csep-push-up-male-50",
+  "exerciseId": "push-up",
+  "kind": "bands",
+  "sex": "male",
+  "ageMin": 50,
+  "ageMax": 59,
+  "population": "Canadian adults, men aged 50–59, full push-ups to failure",
+  "source": {
+   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "year": 2019,
+   "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
+  },
+  "bands": [
+   {
+    "min": 0,
+    "label": "Needs improvement"
+   },
+   {
+    "min": 7,
+    "label": "Fair"
+   },
+   {
+    "min": 10,
+    "label": "Good"
+   },
+   {
+    "min": 13,
+    "label": "Very good"
+   },
+   {
+    "min": 21,
+    "label": "Excellent"
+   }
+  ]
+ },
+ {
+  "id": "csep-push-up-male-60",
+  "exerciseId": "push-up",
+  "kind": "bands",
+  "sex": "male",
+  "ageMin": 60,
+  "ageMax": 69,
+  "population": "Canadian adults, men aged 60–69, full push-ups to failure",
+  "source": {
+   "citation": "Canadian Society for Exercise Physiology, CSEP-PATH Resource Manual, 2nd ed. (as reprinted with permission by the American Council on Exercise)",
+   "year": 2019,
+   "url": "https://www.acefitness.org/images/webcontent/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf"
+  },
+  "bands": [
+   {
+    "min": 0,
+    "label": "Needs improvement"
+   },
+   {
+    "min": 5,
+    "label": "Fair"
+   },
+   {
+    "min": 8,
+    "label": "Good"
+   },
+   {
+    "min": 11,
+    "label": "Very good"
+   },
+   {
+    "min": 18,
+    "label": "Excellent"
+   }
+  ]
+ }
+]

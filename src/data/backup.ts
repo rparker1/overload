@@ -47,9 +47,9 @@ function checkWorkout(w: unknown, ids: Set<string>): Workout {
 /** Parse and validate a backup file. Throws ImportError with a message fit to show the user. */
 export function importJson(text: string): AppData {
   let raw: unknown
-  try { raw = JSON.parse(text) } catch { throw new ImportError("This file isn't an Ember backup.") }
-  if (!isObj(raw) || !Array.isArray(raw.exercises) || !Array.isArray(raw.workouts)) throw new ImportError("This file isn't an Ember backup.")
-  if (raw.version !== 1) throw new ImportError(`This backup is from a different version (${String(raw.version)}) of Ember.`)
+  try { raw = JSON.parse(text) } catch { throw new ImportError("This file isn't an Overload backup.") }
+  if (!isObj(raw) || !Array.isArray(raw.exercises) || !Array.isArray(raw.workouts)) throw new ImportError("This file isn't an Overload backup.")
+  if (raw.version !== 1) throw new ImportError(`This backup is from a different version (${String(raw.version)}) of Overload.`)
   const exercises = raw.exercises.map(checkExercise)
   const ids = new Set(exercises.map((e) => e.id))
   return { version: 1, profile: checkProfile(raw.profile), exercises, workouts: raw.workouts.map((w) => checkWorkout(w, ids)) }

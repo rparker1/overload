@@ -2,15 +2,15 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { AppData, Exercise, Profile, Workout } from '../domain/types'
 import { SEED_EXERCISES } from './seed'
 
-interface EmberDB extends DBSchema {
+interface OverloadDB extends DBSchema {
   profile: { key: string; value: Profile }
   exercises: { key: string; value: Exercise }
   workouts: { key: string; value: Workout; indexes: { date: string } }
 }
 
-let dbp: Promise<IDBPDatabase<EmberDB>> | null = null
+let dbp: Promise<IDBPDatabase<OverloadDB>> | null = null
 const db = () =>
-  (dbp ??= openDB<EmberDB>('ember', 1, {
+  (dbp ??= openDB<OverloadDB>('overload', 1, {
     upgrade(d) {
       d.createObjectStore('profile')
       d.createObjectStore('exercises', { keyPath: 'id' })

@@ -1,4 +1,4 @@
-# Ember Gym App Implementation Plan
+# Overload Gym App Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- Repo `rparker1/ember`, **public**; commits as `Ross Parker <rossp318@gmail.com>` (repo-local git config only).
-- GitHub Pages at `https://rparker1.github.io/ember/` → Vite `base: '/ember/'`.
+- Repo `rparker1/overload`, **public**; commits as `Ross Parker <rossp318@gmail.com>` (repo-local git config only).
+- GitHub Pages at `https://rparker1.github.io/overload/` → Vite `base: '/overload/'`.
 - No server, no runtime network requests: fonts and icons bundled; workout data never leaves the device.
 - Units kg. Weights displayed to 0.5 kg; e1RM to 0.5 kg; percentages to whole numbers.
 - e1RM = Epley `kg × (1 + reps/30)`, reps 1–12 only; reps = 1 → kg.
@@ -44,11 +44,11 @@
 - Produces: `npm test` (vitest run), `npm run build` (→ `dist/`), CSS custom properties in `tokens.css`: `--bg`, `--accent`, `--accent-2`, `--text`, `--muted`, `--faint`, `--glass-bg`, `--glass-border`, `--radius-card: 22px`, `--font-num`, `--font-body`.
 
 - [ ] **Step 1:** `npm create vite@latest . -- --template react-ts`; add deps listed in Tech Stack; `git init`, set local `user.name`/`user.email`.
-- [ ] **Step 2:** `vite.config.ts`: `base: '/ember/'`, `VitePWA({ registerType: 'autoUpdate', manifest: { name: 'Ember', short_name: 'Ember', display: 'standalone', background_color: '#09090A', theme_color: '#09090A', icons: [192, 512 PNG + maskable] } })`, vitest `environment: 'jsdom'`.
+- [ ] **Step 2:** `vite.config.ts`: `base: '/overload/'`, `VitePWA({ registerType: 'autoUpdate', manifest: { name: 'Overload', short_name: 'Overload', display: 'standalone', background_color: '#09090A', theme_color: '#09090A', icons: [192, 512 PNG + maskable] } })`, vitest `environment: 'jsdom'`.
 - [ ] **Step 3:** `index.html`: `viewport-fit=cover`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style=black-translucent`, apple-touch-icon.
 - [ ] **Step 4:** Write `smoke.test.ts` asserting `1 + 1 === 2`; run `npm test` → PASS; `npm run build` → exits 0.
 - [ ] **Step 5:** `pages.yml` from GitHub's standard Vite Pages workflow: on push to `main`, `npm ci && npm test && npm run build`, `actions/upload-pages-artifact` (`dist`), `actions/deploy-pages`.
-- [ ] **Step 6:** Commit `chore: scaffold Ember`.
+- [ ] **Step 6:** Commit `chore: scaffold Overload`.
 
 ### Task 2: Types, e1RM, session metric, trend and projection
 
@@ -85,7 +85,7 @@
 **Interfaces:**
 - Consumes: `AppData`, `Exercise`, `Workout`, `Profile` (Task 2).
 - Produces: `loadAll(): Promise<AppData>` (seeds exercises on first run); `saveWorkout(w: Workout)`, `deleteWorkout(id: string)`, `saveExercise(e: Exercise)`, `saveProfile(p: Profile)`, `replaceAll(d: AppData)`: all `Promise<void>`; `requestPersist(): Promise<boolean>`; `exportJson(d: AppData): string`; `importJson(text: string): AppData` (throws `ImportError` with a user-facing `message`); `SEED_EXERCISES: Exercise[]`.
-- DB: name `ember`, version 1, stores `profile` (key `'me'`), `exercises` (keyPath `id`), `workouts` (keyPath `id`, index `date`).
+- DB: name `overload`, version 1, stores `profile` (key `'me'`), `exercises` (keyPath `id`), `workouts` (keyPath `id`, index `date`).
 - Seed: bench-press, squat, deadlift, overhead-press, barbell-row (weighted, 8–12, 2.5 kg), pull-up and dip (weighted, `addBodyweight`, 5–12, 2.5 kg), push-up (bodyweight-reps, repMin/repMax/incrementKg 0), plank (timed, same zeros).
 
 - [ ] **Step 1: Failing tests** — round-trip `importJson(exportJson(d))` deep-equals `d`; **`importJson rejects`** non-JSON, `version !== 1`, a workout with negative kg, a set referencing an unknown exercise id, with distinct messages; `db.test.ts` (fake-indexeddb): `loadAll()` on empty DB returns `SEED_EXERCISES` and `profile: null`; save → load returns the workout; `replaceAll` leaves no stale workouts.
@@ -163,7 +163,7 @@
 
 - [ ] **Step 1: Failing test** — render `App` on empty DB → Welcome shows; complete profile → Home shows "Level 1"; log one set on Log → Home XP shows 35 (10 + 25).
 - [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Implement screens per the spec's Screens list and mockups. Log pre-fills from `suggestNext`; Progress uses `fitTrend`/`project` with "Not enough data yet" fallback; Rank shows each `RankResult` status with its source line; Settings: profile, exercises, export (downloads `ember-backup-YYYY-MM-DD.json`, updates `lastBackup`), import (confirm dialog, then `replaceAll`), and a "last backup N days ago" line shown on Home if > 14 days.
+- [ ] **Step 3:** Implement screens per the spec's Screens list and mockups. Log pre-fills from `suggestNext`; Progress uses `fitTrend`/`project` with "Not enough data yet" fallback; Rank shows each `RankResult` status with its source line; Settings: profile, exercises, export (downloads `overload-backup-YYYY-MM-DD.json`, updates `lastBackup`), import (confirm dialog, then `replaceAll`), and a "last backup N days ago" line shown on Home if > 14 days.
 - [ ] **Step 4:** Run → PASS.
 - [ ] **Step 5:** Commit `feat: screens and state`.
 
@@ -172,14 +172,14 @@
 **Files:**
 - Modify: screens and `src/ui/*`; Create: `src/ui/LevelUp.tsx`, `src/ui/XpFloat.tsx`, `src/ui/Toast.tsx`, `src/screens/WelcomeIntro.tsx`
 
-- [ ] **Step 1:** Implement each moment in the spec's Motion section: welcome ember bloom + letter stagger + morphing setup cards; tab transitions with `AnimatePresence mode="wait"`; card stagger; draw-ins; rolling numbers; set tick ripple + "+10 XP" float; PR glow + banner; level-up overlay with ≤40 transform-only particles.
+- [ ] **Step 1:** Implement each moment in the spec's Motion section: welcome overload bloom + letter stagger + morphing setup cards; tab transitions with `AnimatePresence mode="wait"`; card stagger; draw-ins; rolling numbers; set tick ripple + "+10 XP" float; PR glow + banner; level-up overlay with ≤40 transform-only particles.
 - [ ] **Step 2:** Test: with `matchMedia('(prefers-reduced-motion: reduce)')` mocked true, `LevelUp` renders no particle elements.
 - [ ] **Step 3:** Manual check on iPhone (Safari, added to home screen): no dropped frames visible on tab switch and level-up; Reduce Motion on → fades only.
 - [ ] **Step 4:** Commit `feat: motion`.
 
 ### Task 9: Publish
 
-- [ ] **Step 1:** `gh repo create rparker1/ember --public` (using the `rparker1` token, without switching the machine's active account); add remote; push `main`.
-- [ ] **Step 2:** Enable Pages with source "GitHub Actions" (`gh api -X POST repos/rparker1/ember/pages -f build_type=workflow`).
-- [ ] **Step 3:** Watch the workflow to green; open `https://rparker1.github.io/ember/` → app loads; reload with network off → still loads.
+- [ ] **Step 1:** `gh repo create rparker1/overload --public` (using the `rparker1` token, without switching the machine's active account); add remote; push `main`.
+- [ ] **Step 2:** Enable Pages with source "GitHub Actions" (`gh api -X POST repos/rparker1/overload/pages -f build_type=workflow`).
+- [ ] **Step 3:** Watch the workflow to green; open `https://rparker1.github.io/overload/` → app loads; reload with network off → still loads.
 - [ ] **Step 4:** README: what it is, "Add to Home Screen" steps, backup advice, data sources link.

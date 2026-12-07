@@ -15,7 +15,7 @@ const reason = (text: string) => { try { importJson(text); return 'accepted' } c
 
 describe('backup', () => {
   test('round trip keeps everything', () => expect(importJson(exportJson(data))).toEqual(data))
-  test('importJson rejects non-JSON', () => expect(reason('not json')).toMatch(/isn't an Ember backup/))
+  test('importJson rejects non-JSON', () => expect(reason('not json')).toMatch(/isn't an Overload backup/))
   test('importJson rejects another version', () => expect(reason(mutate((d) => { d.version = 2 }))).toMatch(/version/))
   test('importJson rejects negative kg', () =>
     expect(reason(mutate((d) => { d.workouts[0].sets[0].kg = -5 }))).toMatch(/set s1/i))
