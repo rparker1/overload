@@ -187,7 +187,7 @@ Three PRs, each usable on its own, stacked on PR 14:
 - **An account is required.** After the welcome intro the app asks you to register or sign in; there is no local-only mode once this ships. Ross's existing phone data is uploaded on his first sign-in. Why: it's a social app, and one mode halves the states to build and test.
 - **Phone data meets an account that already has cloud data:** merge item by item, newest edit wins. The profile record is merged field by field, and bodyweight and measurement entries are combined by date rather than one list replacing the other. Nothing local is thrown away.
 - **Restoring a backup while signed in** adds and updates items, both on the phone and in the cloud. It never deletes cloud items missing from the backup. The confirmation says so.
-- **Checking the access rules before friends' data exists.** All tables and access rules ship in PR 1. After PR 1 merges, the check script runs against the live project. At that point only Ross has data, and friends' screens don't exist yet. PR 2 (friends) is not opened until it passes. The check re-runs for any later migration that changes access rules.
+- **Access rules are tested before merge, not after.** The migration runs in the test suite against an in-memory Postgres (PGlite), with stand-ins for Supabase's `auth` and `storage`. Every privacy rule has a test, and it re-runs on every change. This replaces the after-merge script, which couldn't sign up test accounts while the built-in email sender is restricted.
 
 ## Left to the builder
 
