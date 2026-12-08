@@ -144,9 +144,13 @@ create function public.delete_my_account() returns void
   delete from auth.users where id = auth.uid()
 $$;
 
-revoke execute on function public.request_friend(text) from anon;
-revoke execute on function public.delete_my_account() from anon;
-revoke execute on function public.are_friends(uuid, uuid) from anon;
+-- functions are executable by everyone by default; only signed-in users may call these
+revoke execute on function public.request_friend(text) from public, anon;
+revoke execute on function public.delete_my_account() from public, anon;
+revoke execute on function public.are_friends(uuid, uuid) from public, anon;
+grant execute on function public.request_friend(text) to authenticated;
+grant execute on function public.delete_my_account() to authenticated;
+grant execute on function public.are_friends(uuid, uuid) to authenticated;
 
 -- Progress photos: private bucket, files at {user_id}/{photo_id}.jpg, owner only.
 insert into storage.buckets (id, name, public) values ('progress-photos', 'progress-photos', false)

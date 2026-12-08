@@ -165,6 +165,11 @@ describe('friends', () => {
     expect((await q<{ r: string }>(`select request_friend('nobody') as r`))[0].r).toBe('not_found')
     expect((await q<{ r: string }>(`select request_friend('alice') as r`))[0].r).toBe('not_found')
   })
+  test('signed-out callers cannot run the account functions', async () => {
+    await as(null)
+    for (const call of [`select public.are_friends(gen_random_uuid(), gen_random_uuid())`, `select public.request_friend('x')`, `select public.delete_my_account()`])
+      await expect(db.query(call)).rejects.toThrow(/permission denied/)
+  })
   test('a stranger cannot see who else is friends', async () => {
     await befriend(A, B, 'bob')
     await as(C)

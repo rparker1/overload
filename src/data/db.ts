@@ -92,7 +92,9 @@ function track(tx: Tx, kind: Synced, id: string, data: unknown | null, at = Date
 }
 async function write(kind: Synced, id: string, data: unknown | null) {
   const tx = (await db()).transaction(SYNCED, 'readwrite')
-  await Promise.all([putRecord(tx, kind, id, data), track(tx, kind, id, data), tx.done])
+  // never stamp below the copy being replaced, or a phone with a slow clock would have its edit dropped by the server
+  const was = ((await os(tx, 'stamps').get(keyOf(kind, id))) as number | undefined) ?? 0
+  await Promise.all([putRecord(tx, kind, id, data), track(tx, kind, id, data, Math.max(Date.now(), was + 1)), tx.done])
 }
 
 /** Built-ins go in with the oldest possible stamp, so any copy the account already has wins. */

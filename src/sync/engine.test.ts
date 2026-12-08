@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
 import * as db from '../data/db'
-import { createSync } from './engine'
+import { OwnerConflict, createSync } from './engine'
 import { fakeCloud } from '../test/fakeCloud'
 
 const w = (id: string, date = '2026-12-01') => ({ id, date, sets: [] })
@@ -16,7 +16,8 @@ beforeEach(() => {
 })
 afterEach(() => { stopAll.forEach((s) => s()); stopAll = []; vi.useRealTimers() })
 
-function boot(cloud = fakeCloud(), userId = 'u1') {
+const signedIn = (id = 'u1') => fakeCloud({ user: { id, email: `${id}@example.com`, username: id } })
+function boot(cloud = signedIn(), userId = 'u1') {
   const onApplied = vi.fn()
   const sync = createSync({ remote: cloud.remote, userId, onApplied })
   stopAll.push(sync.stop)
@@ -36,7 +37,8 @@ test('first start with unowned local data uploads everything and records the own
 
 test("start as a different account clears local data, then pulls that account's rows", async () => {
   await db.setSyncMeta('owner', 'someone-else'); await db.saveWorkout(w('theirs'))
-  const cloud = fakeCloud()
+  await db.clearPending(await db.pendingChanges()) // the last account's changes all reached it
+  const cloud = signedIn()
   cloud.server.write('u1', [{ kind: 'workout', id: 'mine', updatedAt: 5, deleted: false, data: w('mine') }])
   const { sync, server } = boot(cloud)
   await sync.start()
@@ -118,4 +120,25 @@ test('flush resolves true once the server has every change', async () => {
   expect(await sync.flush()).toBe(true)
   expect(server.row('u1', 'workout', 'f')).toBeTruthy()
   expect(server.row('u1', 'routine', 'r')).toBeTruthy()
+})
+
+test('records that arrive after stop are not written to the phone', async () => {
+  const cloud = signedIn()
+  const { sync, server } = boot(cloud)
+  const release = server.hold()
+  void sync.start().catch(() => {})
+  server.write('u1', [{ kind: 'workout', id: 'late', updatedAt: 5, deleted: false, data: w('late') }])
+  await vi.advanceTimersByTimeAsync(0)
+  const stopped = sync.stop()
+  release()
+  await stopped
+  expect((await db.loadAll()).workouts).toEqual([])
+})
+
+test('another account cannot take over a phone holding unsynced changes', async () => {
+  await db.setSyncMeta('owner', 'someone-else'); await db.saveWorkout(w('unsent'))
+  const { sync } = boot()
+  await expect(sync.start()).rejects.toThrow(OwnerConflict)
+  expect((await db.loadAll()).workouts.map((x) => x.id)).toEqual(['unsent'])
+  expect(await db.getSyncMeta('owner')).toBe('someone-else')
 })

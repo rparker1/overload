@@ -158,12 +158,18 @@ function statusText({ state, waiting }: SyncStatus) {
 }
 
 function Account({ onMessage }: { onMessage: (m: string) => void }) {
-  const { user, auth, sync, status, signOut, deleteAccount } = useAuth()
+  const { user, owner, auth, sync, status, signOut, deleteAccount, setWantSignIn } = useAuth()
   const [sheet, setSheet] = useState<'delete' | 'password' | 'privacy' | null>(null)
   const [typed, setTyped] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
-  if (!user) return null
+  if (!user) return owner ? (
+    <Glass>
+      <div className="lb" style={{ marginBottom: 8 }}><IconCloud size={15} />Account</div>
+      <p className="empty" style={{ marginBottom: 10 }}>Not signed in. Your changes stay on this phone and sync once you sign in again.</p>
+      <motion.button type="button" className="pill glass" style={{ width: '100%' }} whileTap={{ scale: 0.95 }} onClick={() => setWantSignIn(true)}>Sign in</motion.button>
+    </Glass>
+  ) : null
   const close = () => { setSheet(null); setTyped(''); setPassword(''); setError(null) }
 
   const leave = async () => {

@@ -27,3 +27,33 @@ test('signUp error text for a taken username reads "That username is taken"', as
   await expect(createCloud(stub(true, 'Database error saving new user')).auth.signUp('a@b.co', 'longpassword', 'ross')).rejects.toThrow('That username is taken')
   expect(await createCloud(stub(true)).auth.signUp('a@b.co', 'longpassword', 'ross')).toBe('confirm')
 })
+
+/** Just enough of the Supabase query builder to page through `records` the way the server does (1000 rows a request). */
+function pagedStub(all: Record<string, unknown>[]) {
+  const upserts: number[] = []
+  const from = () => {
+    let since = '', limit = 1000
+    const q = {
+      select: () => q, eq: () => q, order: () => q,
+      gt: (_c: string, v: string) => { since = v; return q },
+      limit: (n: number) => { limit = Math.min(n, 1000); return q },
+      upsert: async (rows: unknown[]) => { upserts.push(rows.length); return { error: null } },
+      then: (ok: (r: unknown) => void) => ok({ data: all.filter((r) => (r.synced_at as string) > since).slice(0, limit), error: null }),
+    }
+    return q
+  }
+  return { client: { from } as unknown as SupabaseClient, upserts }
+}
+
+test('pull pages through more than 1000 changed records, and push sends big uploads in batches', async () => {
+  const all = Array.from({ length: 2500 }, (_, i) => ({
+    kind: 'workout', id: `w${i}`, data: {}, deleted: false, updated_at: '2026-12-08T10:00:00Z',
+    synced_at: `2026-12-08T10:00:00.${String(i).padStart(6, '0')}+00:00`,
+  }))
+  const { client, upserts } = pagedStub(all)
+  const { remote } = createCloud(client)
+  expect(await remote.pull('u1', null)).toHaveLength(2500)
+  await remote.push('u1', all.map((r) => ({ kind: 'workout', id: r.id, updatedAt: 1, deleted: false, data: {} })))
+  expect(upserts.every((n) => n <= 500)).toBe(true)
+  expect(upserts.reduce((a, b) => a + b, 0)).toBe(2500)
+})

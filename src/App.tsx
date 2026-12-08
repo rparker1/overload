@@ -31,7 +31,8 @@ const BLOBS: Record<Tab, { top: string; left: string; size: number; o: number }>
 
 function Shell() {
   const { data, derived, session, actions } = useStore()
-  const { user, setOnApplied } = useAuth()
+  const { user, owner, wantSignIn, setOnApplied } = useAuth()
+  const showAuth = !user && (!owner || wantSignIn)
   useEffect(() => setOnApplied(actions.reload), [actions, setOnApplied])
   const [introSeen, setIntroSeen] = useState(() => localStorage.getItem(INTRO_SEEN) === '1')
   const [tab, setTab] = useState<Tab>('home')
@@ -59,7 +60,7 @@ function Shell() {
     <div className={`app${session && session.runningSince == null ? ' has-resume' : ''}`}>
       <div className="blob" style={{ top: b.top, left: b.left, width: b.size, height: b.size, opacity: b.o, transition: 'all .9s cubic-bezier(.16,1,.3,1)' }} />
       <div className="blob" style={{ bottom: '8%', right: '-20%', width: 180, height: 180, opacity: 0.22 }} />
-      {!user ? (!data.profile && !introSeen
+      {showAuth ? (!data.profile && !introSeen
         ? <WelcomeIntro onStart={() => { localStorage.setItem(INTRO_SEEN, '1'); setIntroSeen(true) }} />
         : <Auth hasData={!!data.profile || data.workouts.length > 0} />)
         : !data.profile ? <Welcome /> : session?.runningSince != null ? <WorkoutMode onXp={onXp} onFinish={setReview} /> : (
@@ -81,7 +82,7 @@ function Shell() {
           <Nav tab={tab} onChange={setTab} />
         </>
       )}
-      {user && data.profile && ( // above workout mode too, so ticking a set still celebrates
+      {!showAuth && data.profile && ( // above workout mode too, so ticking a set still celebrates
         <>
           <XpFloats floats={floats} />
           <PrBanner banner={banner} />

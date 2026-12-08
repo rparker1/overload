@@ -149,3 +149,10 @@ test('a version-2 database opens as version 3 with its data intact', async () =>
   await db.queueEverything()
   expect((await db.pendingChanges()).some((c) => c.id === 'legacy')).toBe(true)
 })
+
+test('an edit on a phone with a slow clock still stamps later than the copy it edits', async () => {
+  clock = 1000
+  await db.applyRemote([row('workout', 'a', w('a'), 9000)])
+  await db.saveWorkout(w('a', '2026-12-05'))
+  expect((await db.pendingChanges())[0].updatedAt).toBe(9001)
+})

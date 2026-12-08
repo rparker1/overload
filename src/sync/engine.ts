@@ -8,6 +8,13 @@ export interface Remote {
 }
 export type SyncStatus = { state: 'synced' | 'syncing' | 'offline' | 'error'; waiting: number }
 
+/** Thrown by start() when this phone holds another account's unsynced changes. */
+export class OwnerConflict extends Error {
+  constructor(public waiting: number) {
+    super(`This phone has ${waiting} ${waiting === 1 ? 'change' : 'changes'} from another account that ${waiting === 1 ? "hasn't" : "haven't"} synced yet. Sign in to that account first so nothing is lost.`)
+  }
+}
+
 const DEBOUNCE_MS = 300, MAX_BACKOFF_MS = 30_000, OVERLAP_MS = 10_000
 
 /** Keeps the phone and the account in step: the phone is always written first, the account follows as soon as it can. */
@@ -31,7 +38,8 @@ export function createSync({ remote, userId, onApplied }: { remote: Remote; user
   const serial = <T>(job: () => Promise<T>): Promise<T> => { const p = chain.then(job, job); chain = p.catch(() => {}); return p }
 
   async function apply(rows: RemoteRow[]) {
-    if (!rows.length) return
+    // after stop the phone may already be cleared for someone else; late arrivals must not land there
+    if (!rows.length || stopped) return
     const { changed } = await db.applyRemote(rows)
     const cursor = await db.getSyncMeta('cursor'), latest = rows.reduce((m, r) => (r.syncedAt > m ? r.syncedAt : m), cursor ?? '')
     if (latest !== cursor) await db.setSyncMeta('cursor', latest)
@@ -77,20 +85,28 @@ export function createSync({ remote, userId, onApplied }: { remote: Remote; user
   return {
     async start() {
       const owner = await db.getSyncMeta('owner')
+      if (owner !== null && owner !== userId) {
+        const waiting = (await db.pendingChanges()).length
+        if (waiting) throw new OwnerConflict(waiting)
+      }
+      if (stopped) return
       if (owner === null) await db.queueEverything() // first sign-in on this phone: everything already here goes up
       else if (owner !== userId) { await db.clearAllLocal(); onApplied() } // someone else's data never mixes with this account
       if (owner !== userId) await db.setSyncMeta('owner', userId)
+      if (stopped) return // React can stop an engine while it is still starting
       window.addEventListener('online', onOnline)
       document.addEventListener('visibilitychange', onVisible)
       unsubscribe = remote.subscribe(userId, (rows) => void serial(() => apply(rows)).then(() => nudge(), failed))
       await cycle()
     },
-    stop() {
+    /** Stops all syncing; resolves once any request already under way has finished. */
+    stop(): Promise<void> {
       stopped = true
       clearTimeout(debounce); clearTimeout(retry)
       window.removeEventListener('online', onOnline)
       document.removeEventListener('visibilitychange', onVisible)
       unsubscribe()
+      return chain.then(() => {})
     },
     nudge,
     flush,

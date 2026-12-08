@@ -9,8 +9,9 @@ const USERNAME = /^[a-z0-9_]{3,20}$/
 
 /** Sign in or create an account; shown whenever nobody is signed in. */
 export function Auth({ hasData }: { hasData: boolean }) {
-  const { auth } = useAuth()
-  const [mode, setMode] = useState<Mode>(hasData ? 'up' : 'in')
+  const { auth, owner, notice, setWantSignIn } = useAuth()
+  // a phone that already belongs to an account is signing back in, not registering
+  const [mode, setMode] = useState<Mode>(hasData && !owner ? 'up' : 'in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
@@ -42,8 +43,9 @@ export function Auth({ hasData }: { hasData: boolean }) {
   return (
     <div className="screen auth">
       <div className="auth-logo"><Logo /></div>
-      <h1 className="h1">{mode === 'in' ? 'Welcome back' : 'Create your account'}</h1>
-      {hasData && <p className="empty auth-note">Create an account to keep your data and add friends</p>}
+      <h1 className="h1">{owner ? 'Sign in again' : mode === 'in' ? 'Welcome back' : 'Create your account'}</h1>
+      {owner ? <p className="empty auth-note">Your data is safe on this phone. Sign in to the same account to keep syncing.</p>
+        : hasData && <p className="empty auth-note">Create an account to keep your data and add friends</p>}
       <Glass>
         <div role="tablist" aria-label="Account" className="unit-switch auth-tabs">
           {(['in', 'up'] as const).map((m) => (
@@ -63,12 +65,13 @@ export function Auth({ hasData }: { hasData: boolean }) {
           <div className="field"><label className="lb" htmlFor="a-pass">Password</label>
             <input id="a-pass" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password}
               onChange={(e) => setPassword(e.target.value)} /></div>
-          {error && <p role="alert" className="auth-error">{error}</p>}
+          {(error ?? notice) && <p role="alert" className="auth-error">{error ?? notice}</p>}
           {info && <p role="status" className="toast-inline">{info}</p>}
           <motion.button type="submit" className="btn-primary" whileTap={{ scale: 0.96 }} disabled={working}>
             {mode === 'in' ? 'Sign in' : 'Create account'}</motion.button>
         </form>
         <button type="button" className="link-btn" onClick={forgot} disabled={working}>Forgot password</button>
+        {owner && <button type="button" className="link-btn" onClick={() => setWantSignIn(false)}>Not now</button>}
       </Glass>
     </div>
   )

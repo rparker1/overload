@@ -34,6 +34,7 @@ const toUser = (u: User | null | undefined): AuthUser | null =>
   u ? { id: u.id, email: u.email ?? '', username: (u.user_metadata?.username as string) ?? '' } : null
 
 const TAKEN = 'That username is taken'
+const PAGE = 1000, PUSH_BATCH = 500
 function friendly(message: string): string {
   if (/invalid login credentials/i.test(message)) return 'Wrong email or password'
   if (/email not confirmed/i.test(message)) return 'Confirm your email first. The link is in your inbox'
@@ -59,7 +60,8 @@ export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote
       return res.data.session ? 'signed-in' : 'confirm'
     },
     async resetPassword(email) { check(await sb.auth.resetPasswordForEmail(email, { redirectTo: home() })) },
-    async signOut() { check(await sb.auth.signOut()) },
+    // this phone only, and the session is removed before any request, so it works offline; other devices stay signed in
+    async signOut() { await sb.auth.signOut({ scope: 'local' }) },
     async deleteAccount() { check(await sb.rpc('delete_my_account')) },
     async updatePassword(password) { check(await sb.auth.updateUser({ password })) },
     async usernameAvailable(name) {
@@ -70,25 +72,36 @@ export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote
   }
   const remote: Remote = {
     async push(userId, changes) {
-      check(await sb.from('records').upsert(changes.map((c) => toRow(c, userId)), { onConflict: 'user_id,kind,id' }))
+      for (let i = 0; i < changes.length; i += PUSH_BATCH)
+        check(await sb.from('records').upsert(changes.slice(i, i + PUSH_BATCH).map((c) => toRow(c, userId)), { onConflict: 'user_id,kind,id' }))
     },
     async pull(userId, since) {
-      let q = sb.from('records').select('*').eq('user_id', userId).order('synced_at')
-      if (since) q = q.gt('synced_at', since)
-      const { data, error } = await q
-      check({ error })
-      return (data ?? []).map(fromRow)
+      // the server returns at most 1000 rows a request, so page on the exact synced_at of the last row seen
+      const out: RemoteRow[] = []
+      for (let after = since; ;) {
+        let q = sb.from('records').select('*').eq('user_id', userId).order('synced_at')
+        if (after) q = q.gt('synced_at', after)
+        const { data, error } = await q.limit(PAGE)
+        check({ error })
+        const rows = (data ?? []) as Record<string, unknown>[]
+        out.push(...rows.map(fromRow))
+        if (rows.length < PAGE) return out
+        after = rows[rows.length - 1].synced_at as string
+      }
     },
     subscribe(userId, onRows) {
       // the live message only says which record changed; read it back so every field arrives in the usual format
-      const ch = sb.channel(`records:${userId}`).on('postgres_changes', { event: '*', schema: 'public', table: 'records', filter: `user_id=eq.${userId}` },
+      // a fresh topic each time: reusing one that is still closing makes .on() throw
+      const ch = sb.channel(`records:${userId}:${crypto.randomUUID()}`).on('postgres_changes', { event: '*', schema: 'public', table: 'records', filter: `user_id=eq.${userId}` },
         async (p) => {
+          if (closed) return
           const k = p.new as { kind?: string; id?: string }
           if (!k?.kind || !k.id) return
           const { data } = await sb.from('records').select('*').eq('user_id', userId).eq('kind', k.kind).eq('id', k.id)
-          if (data?.length) onRows(data.map(fromRow))
+          if (data?.length && !closed) onRows(data.map(fromRow))
         }).subscribe()
-      return () => { void sb.removeChannel(ch) }
+      let closed = false
+      return () => { closed = true; void sb.removeChannel(ch) }
     },
   }
   return { auth, remote }

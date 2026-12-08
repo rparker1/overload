@@ -7,9 +7,12 @@ export function fakeCloud({ user = null as AuthUser | null } = {}) {
   const rows = new Map<string, RemoteRow & { userId: string }>()
   const subs = new Set<{ userId: string; cb: (rows: RemoteRow[]) => void }>()
   let tick = 0, writes = 0
+  let gate: Promise<void> | null = null
   const server = {
     offline: false,
-    reset() { rows.clear(); subs.clear(); server.offline = false },
+    reset() { rows.clear(); subs.clear(); server.offline = false; gate = null },
+    /** Hold every pull until the returned function is called. */
+    hold() { let open = () => {}; gate = new Promise<void>((r) => { open = r }); return () => { gate = null; open() } },
     get writes() { return writes },
     rows: (userId: string) => [...rows.values()].filter((r) => r.userId === userId).map(({ userId: _u, ...r }) => r),
     row: (userId: string, kind: string, id: string) => server.rows(userId).find((r) => r.kind === kind && r.id === id),
@@ -29,8 +32,9 @@ export function fakeCloud({ user = null as AuthUser | null } = {}) {
   }
   const down = () => { if (server.offline) throw new Error('Failed to fetch') }
   const remote: Remote = {
-    async push(userId, changes) { down(); server.write(userId, changes) },
-    async pull(userId, since) { down(); return server.rows(userId).filter((r) => !since || r.syncedAt > since) },
+    // like the access rules: without a session as that user, writes are refused and reads come back empty
+    async push(userId, changes) { down(); if (user?.id !== userId) throw new Error('new row violates row-level security policy'); server.write(userId, changes) },
+    async pull(userId, since) { down(); if (gate) await gate; if (user?.id !== userId) return []; return server.rows(userId).filter((r) => !since || r.syncedAt > since) },
     subscribe(userId, cb) { const s = { userId, cb }; subs.add(s); return () => { subs.delete(s) } },
   }
   const authSubs = new Set<(u: AuthUser | null) => void>()
