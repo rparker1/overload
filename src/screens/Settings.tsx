@@ -2,6 +2,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { IconCloud, IconDownload, IconPlus, IconUpload, IconUser } from '@tabler/icons-react'
 import { useAuth } from '../state/auth'
+import { cloud, type Person } from '../data/cloud'
+import { useMyStats } from '../state/publish'
+import { ProfileCard } from './Profile'
 import { Sheet } from '../ui/Sheet'
 import * as db from '../data/db'
 import type { SyncStatus } from '../sync/engine'
@@ -92,6 +95,7 @@ export function Settings() {
     <Screen>
       <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}><h1 className="h1">Settings</h1></motion.div>
       {msg && <motion.div className="toast-inline" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{msg}</motion.div>}
+      <MyProfile />
       <Account onMessage={setMsg} />
       <Glass>
         <div className="row" style={{ marginBottom: 10 }}>
@@ -231,6 +235,42 @@ function Account({ onMessage }: { onMessage: (m: string) => void }) {
           </Sheet>
         )}
       </AnimatePresence>
+    </Glass>
+  )
+}
+
+function MyProfile() {
+  const { user } = useAuth()
+  const { data } = useStore()
+  const stats = useMyStats()
+  const [me, setMe] = useState<Person | null>(null)
+  const [name, setName] = useState('')
+  const [note, setNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (!user) return
+    let live = true
+    cloud.social.lists(user.id).then((l) => { if (live && l.me) { setMe(l.me); setName(l.me.displayName) } }, () => {})
+    return () => { live = false }
+  }, [user])
+  if (!user) return null
+  const person = me ?? { id: user.id, username: user.username, displayName: user.username }
+  const recent = [...data.workouts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
+  const save = async () => {
+    const n = name.trim()
+    if (n.length < 1 || n.length > 40) return setNote('Use 1 to 40 characters.')
+    try { await cloud.social.setDisplayName(user.id, n); setMe({ ...person, displayName: n }); setNote(null) }
+    catch { setNote("Couldn't save. Check your connection.") }
+  }
+  return (
+    <Glass>
+      <div className="lb" style={{ marginBottom: 10 }}>This is what friends see</div>
+      <ProfileCard person={person} stats={stats} workouts={recent} exercises={data.exercises} u={unitOf(data.profile)} />
+      <div className="row" style={{ gap: 8, marginTop: 12, alignItems: 'flex-end' }}>
+        <div className="field" style={{ flex: 1 }}><label className="lb" htmlFor="s-name">Display name</label>
+          <input id="s-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <button type="button" className="pill glass" onClick={save} disabled={name.trim() === person.displayName}>Save name</button>
+      </div>
+      {note && <p role="alert" className="auth-error">{note}</p>}
     </Glass>
   )
 }

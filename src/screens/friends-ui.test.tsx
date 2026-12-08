@@ -125,3 +125,19 @@ test('offline shows a plain message', async () => {
   await user.click(await screen.findByRole('button', { name: 'Friends' }))
   expect(await screen.findByText("Can't reach friends right now. Check your connection.")).toBeInTheDocument()
 })
+
+test('Settings shows your public card and saves a new display name', async () => {
+  await db.saveExercise(pullUp)
+  await db.saveWorkout(wo('2026-12-01', [s('wpu', 20, 8)]))
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Settings' }))
+  const card = (await screen.findByText('This is what friends see')).closest('.glass') as HTMLElement
+  expect(await within(card).findByText('@tester')).toBeInTheDocument()
+  expect(within(card).getByText('+20 kg × 8')).toBeInTheDocument()
+  const name = within(card).getByLabelText('Display name')
+  await user.clear(name); await user.type(name, 'Tess P')
+  await user.click(within(card).getByRole('button', { name: 'Save name' }))
+  expect(await within(card).findByText('Tess P')).toBeInTheDocument()
+  expect((await fc.social.lists('test-user')).me?.displayName).toBe('Tess P')
+})
