@@ -228,7 +228,7 @@ function Account({ onMessage }: { onMessage: (m: string) => void }) {
             <h2 className="sheet-title">Your data and who sees it</h2>
             <div className="privacy">
               <p><b>What's stored.</b> Your email, username, profile, workouts, routines, plans, exercises and, if you take them, progress photos. Everything is kept on this phone first and copied to your account.</p>
-              <p><b>Who sees what.</b> Accepted friends see your username, ranks, personal records (as weight added on top of your bodyweight for bodyweight lifts) and workouts. Nobody else sees them. Your bodyweight, body measurements and photos are only ever visible to you.</p>
+              <p><b>Who sees what.</b> Accepted friends see your username, ranks, personal records (as weight added on top of your bodyweight for bodyweight lifts) and workouts. Nobody else sees them. Your bodyweight, body measurements and photos are only ever visible to you. Some ranks are worked out against your weight class or age, so a friend could tell roughly which weight class and age bracket you're in, but not your exact bodyweight or birthday.</p>
               <p><b>Where it lives.</b> Your account is hosted by Supabase. Data is protected by access rules in the database, so other people's apps can't read it.</p>
               <p><b>Export or delete.</b> Export a backup file at any time under Backup. Delete account removes your account and everything in it.</p>
             </div>

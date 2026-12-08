@@ -48,6 +48,12 @@ test('elapsed time adds the running stretch, and stops while paused', () => {
   expect(elapsed({ ...running, runningSince: null }, 99_000)).toBe(5000)
 })
 
+test('added weight is rounded to the plate step, so friends cannot read bodyweight back from it', () => {
+  const step = exercise('pull-up').incrementKg
+  expect(tickToWorkSet({ id: 'r', kg: 100, reps: 8, warmup: false, done: false }, exercise('pull-up'), 87.3)?.kg).toBe(Math.round(12.7 / step) * step)
+  expect(tickToWorkSet({ id: 's', kg: 88, reps: 8, warmup: false, done: false }, exercise('pull-up'), 87.3)?.kg).toBe(0)
+})
+
 test('a ticked set becomes a work set, with pull-up weight stored as the added part', () => {
   expect(tickToWorkSet({ id: 'a', kg: 90, reps: 6, warmup: false, done: false }, exercise('pull-up'), 80))
     .toEqual({ id: 'a', exerciseId: 'pull-up', kg: 10, reps: 6, done: true, warmup: false })

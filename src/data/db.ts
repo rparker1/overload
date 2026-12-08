@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type St
 import type { AppData, Change, Exercise, Kind, Plan, Profile, RemoteRow, Routine, Session, Workout } from '../domain/types'
 import { SEED_EXERCISES } from './seed'
 import { CATALOGUE } from './catalogue'
+import { roundAdded } from '../domain/strength'
 
 interface OverloadDB extends DBSchema {
   profile: { key: string; value: Profile }
@@ -181,6 +182,17 @@ export async function queueEverything() {
     await track(tx, kind, id, data, at)
   }
   await tx.done
+}
+
+/** Rounds added weight on loaded lifts already logged; only workouts that change are saved and queued. Safe to run every start. */
+export async function roundLoadedSets() {
+  const d = await db()
+  const loaded = new Map((await d.getAll('exercises')).filter((e) => e.addBodyweight).map((e) => [e.id, e]))
+  if (!loaded.size) return
+  for (const w of await d.getAll('workouts')) {
+    const sets = w.sets.map((s) => { const ex = loaded.get(s.exerciseId); return ex ? { ...s, kg: roundAdded(s.kg, ex) } : s })
+    if (sets.some((s, i) => s.kg !== w.sets[i].kg)) await saveWorkout({ ...w, sets })
+  }
 }
 
 export const getSyncMeta = async (k: 'owner' | 'cursor' | 'stats'): Promise<string | null> => (await (await db()).get('sync', k)) ?? null

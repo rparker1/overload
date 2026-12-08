@@ -1,4 +1,5 @@
 import { totalToAdded } from './body'
+import { roundAdded } from './strength'
 import { bodyweightOn, workingSets } from './strength'
 import { suggestNext } from './suggest'
 import { unitOf } from './units'
@@ -63,7 +64,8 @@ export function tickToWorkSet(set: SessionSet, ex: Exercise, bodyweight: number 
   if (ex.type === 'timed') return { ...base, kg: 0, reps: 0, seconds: r }
   if (ex.type === 'bodyweight-reps') return { ...base, kg: 0, reps: r }
   if (set.kg == null || !(set.kg >= 0 && set.kg <= 1000)) return null
-  const kg = ex.addBodyweight && bodyweight != null ? totalToAdded(set.kg, bodyweight) : set.kg
+  const added = ex.addBodyweight && bodyweight != null ? totalToAdded(set.kg, bodyweight) : null
+  const kg = ex.addBodyweight && bodyweight != null ? (added == null ? null : roundAdded(added, ex)) : set.kg
   return kg == null ? null : { ...base, kg, reps: r }
 }
 

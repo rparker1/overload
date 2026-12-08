@@ -167,7 +167,7 @@ export function Friends() {
             onRemove={open.me ? undefined : act(async () => { await cloud.social.remove(user!.id, open.person.id); setOpen(null) })} />
         )}
       </AnimatePresence>
-      <motion.p className="empty" style={{ textAlign: 'center', margin: '4px 0 12px' }}>Friends see your level, ranks, records and workouts. Never your bodyweight or photos.</motion.p>
+      <motion.p className="empty" style={{ textAlign: 'center', margin: '4px 0 12px' }}>Friends see your level, ranks, records and workouts. Never your bodyweight or photos. Ranks can hint at your weight class and age bracket.</motion.p>
     </>
   )
 }

@@ -12,6 +12,9 @@ export function roundTo(x: number, step: number): number {
   return Math.round(x / step) * step
 }
 
+/** Added weight is kept to the plate step: an exact figure would give away bodyweight to anyone who sees the workout. */
+export const roundAdded = (kg: number, ex: Exercise) => Math.round(roundTo(kg, ex.incrementKg > 0 ? ex.incrementKg : 2.5) * 100) / 100
+
 /** Latest bodyweight on or before `date`; earliest entry if all are later. */
 export function bodyweightOn(profile: Profile | null, date: string): number | null {
   const entries = [...(profile?.bodyweights ?? [])].sort((a, b) => a.date.localeCompare(b.date))
