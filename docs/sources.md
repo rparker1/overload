@@ -30,6 +30,13 @@ Research notes, including sources considered and rejected, were checked on 2026-
   Licence: Creative Commons Attribution-ShareAlike 4.0 (https://github.com/everkinetic/data/blob/main/LICENSE.md).
   Changes made: drawings recoloured for a dark background (white sheet removed, lines lightened) by `scripts/build-guides.mjs`.
   The recoloured drawings in `public/guides/` and the text in `src/data/guides.json` are therefore shared under CC BY-SA 4.0.
+- **Everkinetic drawings kept on wger** — six exercises whose Everkinetic guide has no SVG (chin-up, barbell row, dumbbell shoulder press,
+  machine shoulder press, pec deck, cable curl) use Everkinetic's original PNG drawings as hosted by wger: https://wger.de/api/v2/exerciseimage/
+  (image ids 73, 75, 84, 90, 173, 174, 111, 112, 19, 20; machine shoulder press 195, 196 drawn by wger.de in the same style and credited to wger.de in the app).
+  Licence: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Changes made: recoloured for a dark background and shrunk by
+  `scripts/recolour-png.mjs`; shared on under CC BY-SA 3.0.
+- Other wger images were rejected: user uploads labelled CC BY-SA, but several appear copied from commercial fitness sites.
+- Exercises with no drawing show an icon from Tabler Icons (MIT, already a dependency).
 - Rejected: free-exercise-db images (scraped from third-party sites, unknown licence); WorkoutX/ExerciseDB/MuscleWiki
   (terms forbid storing or redistributing media, or could not be verified).
 
@@ -51,3 +58,8 @@ These are gym conventions, not standards from any governing body. Overload label
 - **Plank 1 minute** — same sources. The 2- and 5-minute tiers, 100 push-ups, 10/20 dips and the first pull-up are Overload's own stretch goals; no source found.
 - **Counting** — a weighted milestone needs that weight on the bar in one working set, at any reps (no estimated maxes). Warm-ups never count. "Nearly" means within 5% in one workout.
 - **Trophies** — percentile from the cited ranking tables above: beat 50% bronze, 70% silver, 90% gold. The squat, bench and deadlift tables compare against competitive powerlifters.
+
+## Built-in exercise list
+
+- Chosen to cover every exercise in StrengthLog's top-25 lists (all users, men, women) by share of sets logged, plus core, bodyweight and cardio staples.
+  Source: "The Most Popular Gym Exercises for Men & Women in 2025", StrengthLog, 26 Nov 2025, https://www.strengthlog.com/most-popular-exercises/ (700,000+ users).

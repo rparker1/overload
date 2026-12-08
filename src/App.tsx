@@ -1,4 +1,5 @@
 import { AnimatePresence, MotionConfig } from 'motion/react'
+import { resumeSession } from './domain/timer'
 import { useEffect, useRef, useState } from 'react'
 import { LevelUp } from './ui/LevelUp'
 import { WorkoutReview } from './screens/WorkoutReview'
@@ -63,7 +64,7 @@ function Shell() {
           </AnimatePresence>
           {session && (
             <motion.button type="button" className="resume-bar" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-              onClick={() => actions.saveSession({ ...session, runningSince: Date.now() })}>
+              onClick={() => actions.saveSession(resumeSession(session, Date.now()))}>
               <span className="row" style={{ gap: 8 }}><IconPlayerPlayFilled size={16} />Resume workout</span>
               <span className="num" style={{ fontWeight: 300 }}>{clock(elapsed(session, Date.now()))}</span>
             </motion.button>

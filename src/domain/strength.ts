@@ -36,6 +36,7 @@ export function sessionMetric(w: Workout, ex: Exercise, profile: Profile | null)
   if (!sets.length) return null
   if (ex.type === 'bodyweight-reps') return Math.max(...sets.map((s) => s.reps))
   if (ex.type === 'timed') return Math.max(...sets.map((s) => s.seconds ?? 0))
+  if (ex.type === 'distance') return Math.max(...sets.map((s) => s.metres ?? 0))
   const bw = bodyweightOn(profile, w.date)
   const values = sets
     .map((s) => {

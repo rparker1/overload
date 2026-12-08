@@ -4,7 +4,7 @@ import { IconActivity, IconCrown, IconHistory, IconX } from '@tabler/icons-react
 import { useStore } from '../state/store'
 import { fitTrend, project } from '../domain/predict'
 import type { Exercise, WeightUnit } from '../domain/types'
-import { fromKg, unitOf } from '../domain/units'
+import { distUnit, fmtDistance, fmtPace, fromKg, fromMetres, unitOf } from '../domain/units'
 import { Glass } from '../ui/Glass'
 import { RollingNumber } from '../ui/RollingNumber'
 import { TrendChart } from '../ui/TrendChart'
@@ -12,9 +12,11 @@ import { spring } from '../ui/motion'
 import { Screen, half } from './common'
 import { BodyProgress } from './Body'
 
-const unit = (ex: Exercise, u: WeightUnit) => (ex.type === 'timed' ? 's' : ex.type === 'bodyweight-reps' ? 'reps' : u)
-const metricName = (ex: Exercise) => (ex.type === 'timed' ? 'Best hold' : ex.type === 'bodyweight-reps' ? 'Best set' : 'Estimated max')
-const fmt = (ex: Exercise, v: number, u: WeightUnit) => (ex.type === 'weighted' ? half(fromKg(v, u)) : Math.round(v))
+const unit = (ex: Exercise, u: WeightUnit) => (ex.type === 'distance' ? distUnit(u) : ex.type === 'timed' ? 's' : ex.type === 'bodyweight-reps' ? 'reps' : u)
+const metricName = (ex: Exercise) => (ex.type === 'distance' ? 'Longest distance' : ex.type === 'timed' ? 'Best hold' : ex.type === 'bodyweight-reps' ? 'Best set' : 'Estimated max')
+const fmt = (ex: Exercise, v: number, u: WeightUnit) =>
+  ex.type === 'distance' ? Math.round(fromMetres(v, u) * 100) / 100 : ex.type === 'weighted' ? half(fromKg(v, u)) : Math.round(v)
+const decimals = (ex: Exercise, v: number) => (ex.type === 'distance' ? 2 : ex.type === 'weighted' && v % 1 ? 1 : 0)
 
 export function Progress() {
   const { data, derived, actions } = useStore()
@@ -48,6 +50,11 @@ export function Progress() {
   const sixWeeksAgo = pts.find((p) => p.day >= lastDay - 42)!
   const change = current - sixWeeksAgo.value
   const best = Math.max(...pts.map((p) => p.value))
+  // pace only over runs of at least one display unit, so a sprint doesn't count as the best pace
+  const paced = ex.type === 'distance'
+    ? data.workouts.flatMap((w) => w.sets).filter((x) => x.exerciseId === ex.id && x.metres && x.seconds && fromMetres(x.metres, u) >= 1)
+    : []
+  const bestPace = paced.length ? paced.reduce((a, b) => (b.seconds! / b.metres! < a.seconds! / a.metres! ? b : a)) : null
   const shortDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
   // removes only this exercise's sets; XP, PRs and levels are derived, so they recompute
@@ -72,7 +79,7 @@ export function Progress() {
       </motion.div>
       <Glass key={ex.id}>
         <div className="lb"><IconActivity size={15} />{metricName(ex)}</div>
-        <div className="num" style={{ fontSize: 34, marginTop: 4 }}><RollingNumber value={fmt(ex, current, u)} decimals={ex.type === 'weighted' && fmt(ex, current, u) % 1 ? 1 : 0} /><span className="u">{unit(ex, u)}</span></div>
+        <div className="num" style={{ fontSize: 34, marginTop: 4 }}><RollingNumber value={fmt(ex, current, u)} decimals={decimals(ex, fmt(ex, current, u))} /><span className="u">{unit(ex, u)}</span></div>
         {pts.length > 1 && <div className="or" style={{ fontSize: 12 }}>{change >= 0 ? '+' : '−'}{fmt(ex, Math.abs(change), u)} {unit(ex, u)} since {new Date(sixWeeksAgo.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>}
         <div style={{ marginTop: 10 }}><TrendChart history={pts} projection={proj} /></div>
       </Glass>
@@ -91,7 +98,12 @@ export function Progress() {
       )}
       <Glass>
         <div className="lb" style={{ marginBottom: 6 }}><IconCrown size={15} />Records</div>
-        <div className="list-row"><span>Best {metricName(ex).toLowerCase()}</span><span className="num">{fmt(ex, best, u)} {unit(ex, u)}</span></div>
+        {ex.type === 'distance' ? (
+          <div className="list-row"><span>Furthest</span><span className="num">{fmtDistance(best, u)}</span></div>
+        ) : (
+          <div className="list-row"><span>Best {metricName(ex).toLowerCase()}</span><span className="num">{fmt(ex, best, u)} {unit(ex, u)}</span></div>
+        )}
+        {bestPace && <div className="list-row"><span>Best pace</span><span className="num">{fmtPace(bestPace.seconds!, bestPace.metres!, u)}</span></div>}
         <div className="list-row" style={{ color: 'var(--muted)' }}><span>Sessions logged</span><span className="num">{pts.length}</span></div>
       </Glass>
       <Glass>

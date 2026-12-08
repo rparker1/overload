@@ -41,5 +41,14 @@ describe('backup', () => {
     expect(reason(mutate((d) => { d.routines = [{ id: 'r1', name: 'Push', items: [{ exerciseId: 'ghost', sets: 3 }], repeat: [] }] }))).toMatch(/routine/i))
   test('importJson rejects a damaged plan', () =>
     expect(reason(mutate((d) => { d.plans = [{ date: 'Tuesday', name: '', items: [] }] }))).toMatch(/plan/i))
+  test('round trip keeps distance exercises and sets', () => {
+    const run = { id: 'treadmill-run', name: 'Treadmill run', type: 'distance' as const, repMin: 0, repMax: 0, incrementKg: 0, muscle: 'cardio' as const, equipment: 'cardio-machine' as const, icon: 'treadmill' }
+    const d: AppData = { ...data, exercises: [...data.exercises, run],
+      workouts: [...data.workouts, { id: 'w2', date: '2026-12-02', sets: [{ id: 's2', exerciseId: 'treadmill-run', kg: 0, reps: 0, seconds: 1500, metres: 5000, done: true, warmup: false }] }],
+      routines: [{ id: 'r1', name: 'Run', items: [{ exerciseId: 'treadmill-run', sets: 1, metres: 5000 }], repeat: [] }] }
+    expect(importJson(exportJson(d))).toEqual(d)
+  })
+  test('importJson rejects negative metres', () =>
+    expect(reason(mutate((d) => { d.workouts[0].sets[0].metres = -1 }))).toMatch(/set s1/i))
   test('accepts a null profile', () => expect(reason(mutate((d) => { d.profile = null }))).toBe('accepted'))
 })
