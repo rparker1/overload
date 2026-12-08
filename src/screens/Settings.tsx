@@ -13,13 +13,16 @@ import { Screen } from './common'
 import { DateWheel } from '../ui/DateWheel'
 import { TrackPicker } from '../ui/TrackPicker'
 import { HEIGHT_RANGE } from '../domain/body'
+import { LB, fmtWeight, fromKg, inputWeight, toKg, unitOf } from '../domain/units'
+import { UnitSwitch } from '../ui/UnitSwitch'
 
 export function Settings() {
   const { data, actions } = useStore()
   const p = data.profile!
   const [sex, setSex] = useState<Sex>(p.sex)
   const [dob, setDob] = useState(p.dob)
-  const [bw, setBw] = useState(String(bodyweightOn(p, todayLocal()) ?? ''))
+  const u = unitOf(p)
+  const [bw, setBw] = useState(String(inputWeight(bodyweightOn(p, todayLocal()), u)))
   const [target, setTarget] = useState(String(p.weeklyTarget))
   const [height, setHeight] = useState(p.heightCm ? String(p.heightCm) : '')
   const [msg, setMsg] = useState<string | null>(null)
@@ -34,12 +37,12 @@ export function Settings() {
   const file = useRef<HTMLInputElement>(null)
 
   const saveProfile = async () => {
-    const kgNum = Number(bw)
+    const kgNum = bw === '' ? NaN : toKg(Number(bw), u)
     const t = Number(target)
     const h = height === '' ? undefined : Number(height)
     if (!(kgNum >= 25 && kgNum <= 350) || !(t >= 1 && t <= 7) || !dob || (h !== undefined && !(h >= HEIGHT_RANGE.min && h <= HEIGHT_RANGE.max))) return setMsg('Check the profile values.')
     const today = todayLocal()
-    const bodyweights = bodyweightOn(p, today) === kgNum ? p.bodyweights : [...p.bodyweights.filter((b) => b.date !== today), { date: today, kg: kgNum }]
+    const bodyweights = inputWeight(bodyweightOn(p, today), u) === Number(bw) ? p.bodyweights : [...p.bodyweights.filter((b) => b.date !== today), { date: today, kg: kgNum }]
     const { heightCm: _old, ...rest } = p
     await actions.saveProfile({ ...rest, sex, dob, weeklyTarget: t, bodyweights, ...(h !== undefined ? { heightCm: h } : {}) })
     setMsg('Profile saved.')
@@ -105,11 +108,18 @@ export function Settings() {
       <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}><h1 className="h1">Settings</h1></motion.div>
       {msg && <motion.div className="toast-inline" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{msg}</motion.div>}
       <Glass>
-        <div className="lb" style={{ marginBottom: 10 }}><IconUser size={15} />Profile</div>
+        <div className="row" style={{ marginBottom: 10 }}>
+          <div className="lb"><IconUser size={15} />Profile</div>
+          <UnitSwitch value={u} onChange={async (next) => {
+            if (next === u) return
+            if (bw !== '') setBw(String(Math.round(fromKg(toKg(Number(bw), u), next) * 10) / 10))
+            await actions.saveProfile({ ...p, unit: next })
+          }} />
+        </div>
         <div className="two">
           <div className="field"><label className="lb" htmlFor="s-sex">Sex</label>
             <select id="s-sex" value={sex} onChange={(e) => setSex(e.target.value as Sex)}><option value="male">Male</option><option value="female">Female</option></select></div>
-          <div className="field"><label className="lb" htmlFor="s-bw">Bodyweight (kg)</label>
+          <div className="field"><label className="lb" htmlFor="s-bw">Bodyweight ({u})</label>
             <input id="s-bw" type="number" inputMode="decimal" step={0.1} value={bw} onChange={(e) => setBw(e.target.value)} /></div>
           <div className="field"><label className="lb" htmlFor="s-t">Workouts a week</label>
             <input id="s-t" type="number" inputMode="numeric" min={1} max={7} value={target} onChange={(e) => setTarget(e.target.value)} /></div>
@@ -136,7 +146,7 @@ export function Settings() {
       </Glass>
       <Glass>
         <div className="lb" style={{ marginBottom: 8 }}>Exercises</div>
-        {data.exercises.map((e) => <div key={e.id} className="list-row"><span>{e.name}</span><span className="lb">{e.type === 'weighted' ? `${e.repMin}–${e.repMax} reps · +${e.incrementKg} kg` : e.type === 'timed' ? 'timed' : 'reps'}</span></div>)}
+        {data.exercises.map((e) => <div key={e.id} className="list-row"><span>{e.name}</span><span className="lb">{e.type === 'weighted' ? `${e.repMin}–${e.repMax} reps · +${fmtWeight(u === 'lb' ? 5 * LB : e.incrementKg, u)}` : e.type === 'timed' ? 'timed' : 'reps'}</span></div>)}
         <div className="two" style={{ marginTop: 10 }}>
           <div className="field"><label className="lb" htmlFor="n-name">New exercise</label><input id="n-name" value={name} autoComplete="off" onChange={(e) => { setName(e.target.value); setGuideId(undefined) }} placeholder="Search or type a name" /></div>
           <div className="field"><label className="lb" htmlFor="n-type">Type</label>

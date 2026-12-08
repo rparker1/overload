@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { IconActivity, IconCrown, IconHistory, IconX } from '@tabler/icons-react'
 import { useStore } from '../state/store'
 import { fitTrend, project } from '../domain/predict'
-import type { Exercise } from '../domain/types'
+import type { Exercise, WeightUnit } from '../domain/types'
+import { fromKg, unitOf } from '../domain/units'
 import { Glass } from '../ui/Glass'
 import { RollingNumber } from '../ui/RollingNumber'
 import { TrendChart } from '../ui/TrendChart'
@@ -11,12 +12,13 @@ import { spring } from '../ui/motion'
 import { Screen, half } from './common'
 import { BodyProgress } from './Body'
 
-const unit = (ex: Exercise) => (ex.type === 'timed' ? 's' : ex.type === 'bodyweight-reps' ? 'reps' : 'kg')
+const unit = (ex: Exercise, u: WeightUnit) => (ex.type === 'timed' ? 's' : ex.type === 'bodyweight-reps' ? 'reps' : u)
 const metricName = (ex: Exercise) => (ex.type === 'timed' ? 'Best hold' : ex.type === 'bodyweight-reps' ? 'Best set' : 'Estimated max')
-const fmt = (ex: Exercise, v: number) => (unit(ex) === 'kg' ? half(v) : Math.round(v))
+const fmt = (ex: Exercise, v: number, u: WeightUnit) => (ex.type === 'weighted' ? half(fromKg(v, u)) : Math.round(v))
 
 export function Progress() {
   const { data, derived, actions } = useStore()
+  const u = unitOf(data.profile)
   const withData = data.exercises.filter((e) => derived.metricsByExercise.has(e.id))
   const [exId, setExId] = useState(withData[0]?.id)
   const ex = withData.find((e) => e.id === exId) ?? withData[0]
@@ -70,8 +72,8 @@ export function Progress() {
       </motion.div>
       <Glass key={ex.id}>
         <div className="lb"><IconActivity size={15} />{metricName(ex)}</div>
-        <div className="num" style={{ fontSize: 34, marginTop: 4 }}><RollingNumber value={fmt(ex, current)} decimals={unit(ex) === 'kg' && fmt(ex, current) % 1 ? 1 : 0} /><span className="u">{unit(ex)}</span></div>
-        {pts.length > 1 && <div className="or" style={{ fontSize: 12 }}>{change >= 0 ? '+' : '−'}{fmt(ex, Math.abs(change))} {unit(ex)} since {new Date(sixWeeksAgo.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>}
+        <div className="num" style={{ fontSize: 34, marginTop: 4 }}><RollingNumber value={fmt(ex, current, u)} decimals={ex.type === 'weighted' && fmt(ex, current, u) % 1 ? 1 : 0} /><span className="u">{unit(ex, u)}</span></div>
+        {pts.length > 1 && <div className="or" style={{ fontSize: 12 }}>{change >= 0 ? '+' : '−'}{fmt(ex, Math.abs(change), u)} {unit(ex, u)} since {new Date(sixWeeksAgo.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>}
         <div style={{ marginTop: 10 }}><TrendChart history={pts} projection={proj} /></div>
       </Glass>
       {trend ? (
@@ -79,8 +81,8 @@ export function Progress() {
           {proj.map((p, i) => (
             <Glass key={p.day}>
               <div className="lb">In {i ? 8 : 4} weeks</div>
-              <div className={`num${i ? ' or' : ''}`} style={{ fontSize: 22, marginTop: 4 }}>~{fmt(ex, p.mid)}<span className="u">{unit(ex)}</span></div>
-              <div className="lb">{fmt(ex, Math.max(0, p.lo))}–{fmt(ex, p.hi)}</div>
+              <div className={`num${i ? ' or' : ''}`} style={{ fontSize: 22, marginTop: 4 }}>~{fmt(ex, p.mid, u)}<span className="u">{unit(ex, u)}</span></div>
+              <div className="lb">{fmt(ex, Math.max(0, p.lo), u)}–{fmt(ex, p.hi, u)}</div>
             </Glass>
           ))}
         </div>
@@ -89,7 +91,7 @@ export function Progress() {
       )}
       <Glass>
         <div className="lb" style={{ marginBottom: 6 }}><IconCrown size={15} />Records</div>
-        <div className="list-row"><span>Best {metricName(ex).toLowerCase()}</span><span className="num">{fmt(ex, best)} {unit(ex)}</span></div>
+        <div className="list-row"><span>Best {metricName(ex).toLowerCase()}</span><span className="num">{fmt(ex, best, u)} {unit(ex, u)}</span></div>
         <div className="list-row" style={{ color: 'var(--muted)' }}><span>Sessions logged</span><span className="num">{pts.length}</span></div>
       </Glass>
       <Glass>
@@ -97,7 +99,7 @@ export function Progress() {
         {[...pts].reverse().map((p) => (
           <div key={p.date} className="list-row">
             <span>{shortDate(p.date)}</span>
-            <span className="row" style={{ gap: 8 }}><span className="num">{fmt(ex, p.value)} {unit(ex)}</span>
+            <span className="row" style={{ gap: 8 }}><span className="num">{fmt(ex, p.value, u)} {unit(ex, u)}</span>
               <button type="button" className="icon-btn" aria-label={`Delete ${ex.name} on ${shortDate(p.date)}`} onClick={() => removeSession(p.date)}><IconX size={16} /></button></span>
           </div>
         ))}

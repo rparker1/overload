@@ -110,6 +110,9 @@
 .rank-tag { font-size: 11px; color: var(--faint); margin-top: 2px; }
 .rank-val { font-size: 18px; white-space: nowrap; }
 .rank-row .band { margin-top: 8px; }
+.unit-switch { display: inline-flex; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); }
+.unit-switch button { min-width: 38px; padding: 4px 10px; border-radius: 999px; font-size: 13px; color: var(--muted); }
+.unit-switch button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .trophy { vertical-align: -2px; margin-right: 6px; }
 .trophy.bronze { color: #D08B52; }
 .trophy.silver { color: #C9CDD6; }

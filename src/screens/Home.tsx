@@ -12,6 +12,7 @@ import { RollingNumber } from '../ui/RollingNumber'
 import { TickBar } from '../ui/TickBar'
 import { fadeRise } from '../ui/motion'
 import { isoWeekStart, volume } from '../domain/xp'
+import { fromKg, unitOf } from '../domain/units'
 import { Screen, daysBetween, greeting } from './common'
 import { bestRank, headline, rankAll } from './rankings'
 import type { Tab } from '../ui/Nav'
@@ -67,7 +68,7 @@ export function Home({ go }: { go: (t: Tab) => void }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Glass style={{ flex: 1 }}>
             <div className="lb"><IconWeight size={15} />Volume</div>
-            <div className="num" style={{ fontSize: 24, marginTop: 6 }}><RollingNumber value={volume(data, thisWeek) / 1000} decimals={1} /><span className="u">t</span></div>
+            <div className="num" style={{ fontSize: 24, marginTop: 6 }}><RollingNumber value={fromKg(volume(data, thisWeek), unitOf(data.profile)) / 1000} decimals={1} /><span className="u">{unitOf(data.profile) === 'lb' ? 'k lb' : 't'}</span></div>
           </Glass>
           <Glass style={{ flex: 1 }} onClick={() => go('rank')}>
             <div className="lb"><IconTrophy size={15} />Best rank</div>

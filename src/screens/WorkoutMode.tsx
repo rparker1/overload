@@ -5,6 +5,7 @@ import { IconBook2, IconCheck, IconPlus, IconTrash, IconX } from '@tabler/icons-
 import { guideIdFor } from '../data/guides'
 import { elapsed, startSession, tickToWorkSet } from '../domain/schedule'
 import { bodyweightOn, sessionMetric } from '../domain/strength'
+import { inputWeight, toKg, unitOf } from '../domain/units'
 import type { Exercise, Session, SessionSet, Workout } from '../domain/types'
 import { newId, useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
@@ -54,6 +55,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
   const s = session
   const exOf = (id: string) => data.exercises.find((e) => e.id === id)
   const bw = bodyweightOn(data.profile, s.date)
+  const u = unitOf(data.profile)
   const save = (next: Session) => actions.saveSession(next)
   const mapSet = (i: number, j: number, f: (x: SessionSet) => SessionSet): Session =>
     ({ ...s, items: s.items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.map((x, b) => (b !== j ? x : f(x))) })) })
@@ -72,7 +74,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
     const ws = tickToWorkSet(set, ex, bw)
     if (!ws) {
       const below = ex.addBodyweight && bw != null && set.kg != null && set.kg < bw
-      return setErrors((e) => ({ ...e, [set.id]: below ? `At least your ${kg(bw)} bodyweight` : 'Enter the weight and reps first' }))
+      return setErrors((e) => ({ ...e, [set.id]: below ? `At least your ${kg(bw, u)} bodyweight` : 'Enter the weight and reps first' }))
     }
     setErrors(({ [set.id]: _, ...e }) => e)
     const next: Workout = w ? { ...w, sets: [...w.sets.filter((x) => x.id !== ws.id), ws] } : { id: newId(), date: s.date, sets: [ws] }
@@ -137,8 +139,8 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
                   {!it.sets.some((x) => x.done) && <button type="button" className="icon-btn" aria-label={`Remove ${ex.name}`} onClick={() => removeExercise(i)}><IconTrash size={16} /></button>}
                 </div>
               </div>
-              {ex.addBodyweight && bw != null && <div className="lb">Weight includes your {kg(bw)} bodyweight</div>}
-              <div className="set-head"><span>Set</span>{weighted ? <><span>kg</span><span>{repsWord}</span></> : <span style={{ gridColumn: '2 / 4' }}>{repsWord}</span>}<span /></div>
+              {ex.addBodyweight && bw != null && <div className="lb">Weight includes your {kg(bw, u)} bodyweight</div>}
+              <div className="set-head"><span>Set</span>{weighted ? <><span>{u}</span><span>{repsWord}</span></> : <span style={{ gridColumn: '2 / 4' }}>{repsWord}</span>}<span /></div>
               {it.sets.map((x, j) => {
                 const name = `${ex.name} set ${j + 1}`
                 return (
@@ -146,8 +148,8 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
                     <div className={`set-line${x.done ? ' done' : ''}`}>
                       <button type="button" className="set-num" aria-label={`Mark ${name} as warm-up`} aria-pressed={x.warmup} disabled={x.done}
                         onClick={() => save(mapSet(i, j, (y) => ({ ...y, warmup: !y.warmup })))}>{x.warmup ? 'W' : j + 1}</button>
-                      {weighted && <input aria-label={`${name} weight (kg)`} type="number" inputMode="decimal" min={0} step={0.5} disabled={x.done}
-                        value={x.kg ?? ''} onChange={(e) => save(mapSet(i, j, (y) => ({ ...y, kg: numOrNull(e.target.value) })))} />}
+                      {weighted && <input aria-label={`${name} weight (${u})`} type="number" inputMode="decimal" min={0} step={0.5} disabled={x.done}
+                        value={inputWeight(x.kg, u)} onChange={(e) => { const v = numOrNull(e.target.value); save(mapSet(i, j, (y) => ({ ...y, kg: v == null ? null : toKg(v, u) }))) }} />}
                       <input aria-label={`${name} ${repsWord}`} className={weighted ? undefined : 'single'} type="number" inputMode="numeric" min={1} step={1} disabled={x.done}
                         value={x.reps ?? ''} onChange={(e) => save(mapSet(i, j, (y) => ({ ...y, reps: numOrNull(e.target.value) })))} />
                       <motion.button type="button" className="tick" aria-label={`Complete ${name}`} aria-pressed={x.done} whileTap={{ scale: 0.88 }}

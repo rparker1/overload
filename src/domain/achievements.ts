@@ -1,6 +1,7 @@
 import { rank, type RankTable } from './rank'
 import { bodyweightOn, sessionMetric, workingSets } from './strength'
-import type { AppData, Exercise, Workout } from './types'
+import type { AppData, Exercise, WeightUnit, Workout } from './types'
+import { LB, fmtWeight, unitOf } from './units'
 import { computeXp, isoWeekStart, levelFor, volume } from './xp'
 
 export type Trophy = 'bronze' | 'silver' | 'gold'
@@ -14,21 +15,20 @@ export function trophyFor(percentile: number): Trophy | null {
 type Kind = 'kg' | 'bw' | 'reps' | 'seconds'
 interface Def { kind: Kind; target: number; label: string }
 
-// Gym conventions, not official standards (see docs/sources.md): plate counts assume a 20 kg bar and 20 kg plates.
-const plates = (...kgs: number[]): Def[] => kgs.map((t) => {
-  const n = (t - 20) / 40
-  return { kind: 'kg', target: t, label: `${t} kg · ${n} plate${n === 1 ? '' : 's'}` }
-})
+// Gym conventions, not official standards (see docs/sources.md): n plates per side on a 20 kg bar with 20 kg
+// plates, or for pound users a 45 lb bar with 45 lb plates (135/225/315/405 lb).
+const plates = (...counts: number[]): Def[] => counts.map((n) => ({ kind: 'kg', target: n, label: `${n} plate${n === 1 ? '' : 's'}` }))
+const plateKg = (n: number, u: WeightUnit) => (u === 'lb' ? (45 + 90 * n) * LB : 20 + 40 * n)
 const bw = (r: number, label: string): Def => ({ kind: 'bw', target: r, label })
 const reps = (...ns: number[]): Def[] => ns.map((t) => ({ kind: 'reps', target: t, label: t === 1 ? 'First rep' : `${t} reps in one set` }))
 const secs = (...ns: number[]): Def[] => ns.map((t) => ({ kind: 'seconds', target: t, label: `${t / 60} minute${t === 60 ? '' : 's'}` }))
 
 const CATALOGUE: Record<string, Def[]> = {
-  'bench-press': [...plates(60, 100, 140), bw(1, 'Bodyweight bench')],
-  squat: [...plates(60, 100, 140, 180), bw(1.5, '1.5 × bodyweight squat')],
-  deadlift: [...plates(100, 140, 180, 220), bw(2, 'Double-bodyweight deadlift')],
-  'overhead-press': [...plates(60), bw(1, 'Bodyweight overhead press')],
-  'barbell-row': [...plates(60, 100, 140), bw(1, 'Bodyweight row')],
+  'bench-press': [...plates(1, 2, 3), bw(1, 'Bodyweight bench')],
+  squat: [...plates(1, 2, 3, 4), bw(1.5, '1.5 × bodyweight squat')],
+  deadlift: [...plates(2, 3, 4, 5), bw(2, 'Double-bodyweight deadlift')],
+  'overhead-press': [...plates(1), bw(1, 'Bodyweight overhead press')],
+  'barbell-row': [...plates(1, 2, 3), bw(1, 'Bodyweight row')],
   'pull-up': reps(1, 10, 20),
   dip: reps(10, 20),
   'push-up': reps(50, 100),
@@ -55,13 +55,17 @@ const bestValue = (d: AppData, ex: Exercise, kind: Kind, workouts: Workout[]) =>
     return b ? x.kg / b : 0
   })))
 
-const idOf = (ex: Exercise, def: Def) => `${ex.id}-${def.kind === 'bw' ? `${def.target}xbw` : def.target}`
+// Ids name the kg-plate load so they don't change with the display unit.
+const idOf = (ex: Exercise, def: Def) => `${ex.id}-${def.kind === 'bw' ? `${def.target}xbw` : def.kind === 'kg' ? plateKg(def.target, 'kg') : def.target}`
 
 /** The exercise's milestones measured over `workouts`. */
 export function milestonesFor(d: AppData, ex: Exercise, workouts: Workout[]): Milestone[] {
+  const u = unitOf(d.profile)
   return (CATALOGUE[ex.id] ?? []).map((def) => {
     const best = bestValue(d, ex, def.kind, workouts)
-    return { id: idOf(ex, def), exercise: ex, label: def.label, kind: def.kind, target: def.target, best, reached: best >= def.target }
+    const target = def.kind === 'kg' ? plateKg(def.target, u) : def.target
+    const label = def.kind === 'kg' ? `${fmtWeight(target, u)} · ${def.label}` : def.label
+    return { id: idOf(ex, def), exercise: ex, label, kind: def.kind, target, best, reached: best >= target - 1e-9 }
   })
 }
 

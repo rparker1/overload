@@ -1,4 +1,5 @@
 export type Sex = 'male' | 'female'
+export type WeightUnit = 'kg' | 'lb'
 
 export interface Profile {
   sex: Sex
@@ -10,6 +11,8 @@ export interface Profile {
   track?: TrackKey[]
   measurements?: { date: string; key: MeasureKey; value: number }[]
   lastBackup?: string
+  /** Display unit for weights; kg when unset. */
+  unit?: WeightUnit
 }
 
 export type MeasureKey = 'waist' | 'chest' | 'arms' | 'thighs' | 'hips' | 'bodyFat'

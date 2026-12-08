@@ -4,7 +4,9 @@ import { IconArrowRight, IconGenderFemale, IconGenderMale } from '@tabler/icons-
 import { useStore, todayLocal } from '../state/store'
 import { Glass } from '../ui/Glass'
 import { spring } from '../ui/motion'
-import type { Sex, TrackKey } from '../domain/types'
+import type { Sex, TrackKey, WeightUnit } from '../domain/types'
+import { toKg } from '../domain/units'
+import { UnitSwitch } from '../ui/UnitSwitch'
 import { HEIGHT_RANGE } from '../domain/body'
 import { TrackPicker } from '../ui/TrackPicker'
 import { WelcomeIntro } from './WelcomeIntro'
@@ -21,7 +23,8 @@ export function Welcome() {
   const [dob, setDob] = useState(`${new Date().getFullYear() - 30}-01-01`)
   const [bw, setBw] = useState('')
   const dobOk = /^\d{4}-\d{2}-\d{2}$/.test(dob) && dob < todayLocal() && dob > '1900-01-01'
-  const bwNum = Number(bw)
+  const [unit, setUnit] = useState<WeightUnit>('kg')
+  const bwNum = bw === '' ? NaN : toKg(Number(bw), unit)
   const bwOk = bwNum >= 25 && bwNum <= 350
   const [track, setTrack] = useState<TrackKey[]>([])
   const [height, setHeight] = useState('')
@@ -31,7 +34,7 @@ export function Welcome() {
 
   const finish = () => {
     if (!sex || !dobOk || !bwOk || !trackOk) return
-    actions.saveProfile({ sex, dob, weeklyTarget: 3, bodyweights: [{ date: todayLocal(), kg: bwNum }], track, ...(heightOk ? { heightCm: heightNum } : {}) })
+    actions.saveProfile({ sex, dob, weeklyTarget: 3, bodyweights: [{ date: todayLocal(), kg: bwNum }], track, unit, ...(heightOk ? { heightCm: heightNum } : {}) })
   }
 
   if (step === 'intro') return <WelcomeIntro onStart={() => setStep('sex')} />
@@ -77,8 +80,11 @@ export function Welcome() {
               <h1 className="h1">And your bodyweight?</h1>
               <p className="empty">Needed for pull-ups, dips and weight-class rankings. We'll track it over time.</p>
               <Glass className="field" initial={false}>
-                <label htmlFor="bw" className="lb">Bodyweight (kg)</label>
-                <input id="bw" type="number" inputMode="decimal" min={25} max={350} step={0.1} value={bw} onChange={(e) => setBw(e.target.value)} />
+                <div className="row">
+                  <label htmlFor="bw" className="lb">Bodyweight ({unit})</label>
+                  <UnitSwitch value={unit} onChange={setUnit} />
+                </div>
+                <input id="bw" type="number" inputMode="decimal" step={0.1} value={bw} onChange={(e) => setBw(e.target.value)} />
               </Glass>
               <motion.button type="button" className="btn-primary" whileTap={{ scale: 0.96 }} disabled={!bwOk} style={{ opacity: bwOk ? 1 : 0.4 }}
                 onClick={() => bwOk && setStep('track')}>Continue <IconArrowRight size={16} /></motion.button>

@@ -1,6 +1,7 @@
 import { totalToAdded } from './body'
 import { bodyweightOn, workingSets } from './strength'
 import { suggestNext } from './suggest'
+import { unitOf } from './units'
 import type { AppData, Exercise, Plan, PlanItem, Routine, Session, SessionSet, WorkSet, Workout } from './types'
 
 /** ISO weekday: 1 = Monday … 7 = Sunday. */
@@ -25,9 +26,9 @@ const newSetId = () => crypto.randomUUID()
 /** Starting values for one set: the plan's, else "Suggested today", else blank. */
 export function firstSet(item: PlanItem, ex: Exercise, d: AppData, date: string): SessionSet {
   const history = d.workouts.filter((w) => w.date < date).sort((a, b) => b.date.localeCompare(a.date))
-  const sug = suggestNext(ex, history)
+  const sug = suggestNext(ex, history, unitOf(d.profile))
   const bw = ex.addBodyweight ? bodyweightOn(d.profile, date) : null
-  const sugKg = sug?.kg != null ? Number(((bw ?? 0) + sug.kg).toFixed(2)) : bw
+  const sugKg = sug?.kg != null ? Number(((bw ?? 0) + sug.kg).toFixed(6)) : bw
   return {
     id: newSetId(),
     kg: ex.type === 'weighted' ? item.kg ?? sugKg ?? null : null,
