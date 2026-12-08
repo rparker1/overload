@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { IconBook2, IconCheck, IconHourglass, IconPlayerPlayFilled, IconPlus, IconTrash, IconTrendingUp, IconX } from '@tabler/icons-react'
+import { IconBook2, IconCheck, IconHourglass, IconPlayerPlayFilled, IconPlus, IconSparkles, IconTrash, IconX } from '@tabler/icons-react'
 import { guideIdFor } from '../data/guides'
 import { elapsed, startSession, tickToWorkSet } from '../domain/schedule'
 import { bodyweightOn, sessionMetric } from '../domain/strength'
@@ -191,7 +191,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
                 </div>
               </div>
               {ex.addBodyweight && bw != null && <div className="lb">Weight includes your {kg(bw, u)} bodyweight</div>}
-              {(() => { const note = it.sets.find((y) => !y.done && !y.warmup)?.aim?.note; return note ? <p className="aim-line"><IconTrendingUp size={14} aria-hidden />{note}</p> : null })()}
+              {(() => { const note = it.sets.find((y) => !y.done && !y.warmup)?.aim?.note; return note ? <p key={note} className="aim-pill"><IconSparkles size={14} aria-hidden />{note}</p> : null /* key: the sheen replays when the suggestion changes */ })()}
               {timerHere && s.timer && <SetTimer t={s.timer} now={Date.now()} name={`${ex.name} set ${it.sets.indexOf(timerHere) + 1}`}
                 onPause={() => save({ ...s, timer: pauseTimer(s.timer!, Date.now()) })} onResume={() => save({ ...s, timer: resumeTimer(s.timer!, Date.now()) })}
                 onStop={() => stopTimer(timerSeconds(s.timer!, Date.now()))} />}

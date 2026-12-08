@@ -69,7 +69,7 @@ test('the first set shows why it was suggested', async () => {
   await db.saveWorkout(wo('2026-12-01', [s('squat', 100, 12), s('squat', 100, 12)]))
   const data = await db.loadAll()
   await show(startSession({ date: todayLocal(), name: '', items: [{ exerciseId: 'squat', sets: 3 }] }, data, now))
-  expect(await screen.findByText('All sets hit 12 last time → +2.5 kg')).toBeInTheDocument()
+  expect(await screen.findByText('Add 2.5 kg')).toBeInTheDocument()
   expect(screen.getByLabelText('Squat set 1 weight (kg)')).toHaveValue(102.5)
 })
 
@@ -81,7 +81,7 @@ test('a set under the rep range lowers the untouched sets after it', async () =>
   await user.type(reps, '5')
   await user.click(screen.getByRole('button', { name: 'Complete Squat set 1' }))
   await waitFor(() => expect(screen.getByLabelText('Squat set 2 weight (kg)')).toHaveValue(95))
-  expect(screen.getByText('Got 5, under 8 → 95 kg')).toBeInTheDocument()
+  expect(screen.getByText('Too heavy, drop to 95 kg')).toBeInTheDocument()
   expect(screen.getByLabelText('Squat set 3 weight (kg)')).toHaveValue(90) // the user changed this one
 })
 
@@ -91,5 +91,5 @@ test('a run suggests last time\'s distance', async () => {
   const data = await db.loadAll()
   await show(startSession({ date: todayLocal(), name: '', items: [{ exerciseId: 'treadmill-run', sets: 1 }] }, data, now))
   expect(await screen.findByLabelText('Treadmill run set 1 distance (km)')).toHaveValue(5)
-  expect(screen.getByText('Same distance, beat 25:10')).toBeInTheDocument()
+  expect(screen.getByText('Beat 25:10')).toBeInTheDocument()
 })

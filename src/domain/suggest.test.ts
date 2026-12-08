@@ -9,7 +9,7 @@ describe('suggestNext', () => {
   test('all sets at the top of the range adds one increment', () => {
     const r = suggestNext(bench, [wo('2026-12-01', [s('bench-press', 80, 12), s('bench-press', 80, 12), s('bench-press', 40, 10, { warmup: true })])])!
     expect(r.kg).toBe(82.5)
-    expect(r.reason).toContain('+2.5 kg')
+    expect(r.reason).toBe('Add 2.5 kg')
   })
   test('mixed reps keeps the weight and asks for one more rep', () => {
     const r = suggestNext(bench, [wo('2026-12-01', [s('bench-press', 80, 12), s('bench-press', 80, 10)])])!
