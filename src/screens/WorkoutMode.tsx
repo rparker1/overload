@@ -203,7 +203,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
               {it.sets.map((x, j) => {
                 const name = `${ex.name} set ${j + 1}`
                 return (
-                  <div key={x.id}>
+                  <div key={x.id} className="set-wrap">
                     <div className={`set-line${x.done ? ' done' : ''}${timed ? ' timed' : ''}`}>
                       <button type="button" className="set-num" aria-label={`Mark ${name} as warm-up`} aria-pressed={x.warmup} disabled={x.done}
                         onClick={() => save(mapSet(i, j, (y) => ({ ...y, warmup: !y.warmup })))}>{x.warmup ? 'W' : j + 1}</button>

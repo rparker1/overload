@@ -7,7 +7,7 @@
 .wm-body > * { flex-shrink: 0; }
 .set-head, .set-line { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 8px; align-items: center; }
 .set-head { font-size: 11px; color: var(--faint); padding: 10px 0 4px; text-align: center; }
-.set-line + .set-line { margin-top: 6px; }
+.set-wrap + .set-wrap { margin-top: 8px; } /* each row is wrapped, so space the wrappers */
 .set-line input { width: 100%; min-width: 0; text-align: center; background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); border-radius: 12px; padding: 9px 6px; font-size: 16px; outline: none; }
 .set-line input:focus { border-color: rgba(255,74,28,.6); }
 .set-line input:disabled { opacity: .55; }
