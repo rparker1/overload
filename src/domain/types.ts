@@ -96,3 +96,10 @@ export interface Session {
 /** `target` in seconds: counts down to it; null counts up. The first READY_MS are a get-ready and don't count. */
 export interface Rest { setId: string; target: number; elapsedMs: number; runningSince: number | null }
 export interface SetTimer { setId: string; target: number | null; elapsedMs: number; runningSince: number | null }
+
+/** Kinds of record that sync to the account; plans use their date as id, the profile 'me'. */
+export type Kind = 'exercise' | 'workout' | 'routine' | 'plan' | 'profile' | 'photo'
+/** A local edit waiting to go up; deleted edits carry null data. */
+export interface Change { kind: Kind; id: string; updatedAt: number; deleted: boolean; data: unknown | null }
+/** A record as it comes down from the account. */
+export interface RemoteRow extends Change { syncedAt: string }
