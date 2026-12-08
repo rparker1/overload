@@ -131,6 +131,8 @@ function mergeProfiles(older: Profile, newer: Profile): Profile {
 }
 
 export const pendingChanges = async (): Promise<Change[]> => (await db()).getAll('outbox')
+/** Everything that would be lost if the phone were cleared now: queued records and images not yet uploaded. */
+export const unsentCount = async () => (await pendingChanges()).length + (await photoJobs()).filter((j) => j.state === 'upload').length
 
 /** Drop what was pushed, but keep any entry edited again since the push began. */
 export async function clearPending(sent: Change[]) {

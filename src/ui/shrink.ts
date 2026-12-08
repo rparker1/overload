@@ -8,8 +8,18 @@ export function fit(w: number, h: number): { w: number; h: number } {
 }
 
 /** Redraws a chosen photo as a JPEG of at most 1600 px. Redrawing also drops the location and other details in the original. */
+/** Decodes a photo the right way up; a browser that refuses the orientation option still gets a plain decode. */
+export async function decode(file: Blob): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: 'from-image' })
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e
+    return createImageBitmap(file)
+  }
+}
+
 export async function shrinkImage(file: Blob): Promise<{ bytes: ArrayBuffer; w: number; h: number }> {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const bmp = await decode(file)
   const { w, h } = fit(bmp.width, bmp.height)
   const canvas = document.createElement('canvas')
   canvas.width = w

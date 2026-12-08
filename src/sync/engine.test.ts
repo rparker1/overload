@@ -142,3 +142,12 @@ test('another account cannot take over a phone holding unsynced changes', async 
   expect((await db.loadAll()).workouts.map((x) => x.id)).toEqual(['unsent'])
   expect(await db.getSyncMeta('owner')).toBe('someone-else')
 })
+
+test('a photo still waiting to upload also stops another account taking over the phone', async () => {
+  await db.setSyncMeta('owner', 'someone-else')
+  await db.savePhoto({ id: 'p', date: '2026-12-01', w: 3, h: 4 }, new Uint8Array([1]).buffer)
+  await db.clearPending(await db.pendingChanges()) // the details went up; only the image is waiting
+  const { sync } = boot()
+  await expect(sync.start()).rejects.toThrow(OwnerConflict)
+  expect(await db.photoBytes('p')).not.toBeNull()
+})

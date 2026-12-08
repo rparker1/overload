@@ -82,7 +82,7 @@ test('deleting the account removes every photo file first, a page at a time, and
       if (failRemove) return { data: null, error: { message: 'Failed to fetch' } }
       calls.push(`remove ${paths.length}`)
       left = left.filter((f) => !paths.includes(`u1/${f.name}`))
-      return { data: [], error: null }
+      return { data: paths.map((name) => ({ name })), error: null }
     }),
   }
   const sb = {
@@ -95,4 +95,16 @@ test('deleting the account removes every photo file first, a page at a time, and
   left = [{ name: 'x.jpg' }]; failRemove = true; calls.length = 0
   await expect(createCloud(sb).auth.deleteAccount()).rejects.toThrow('Failed to fetch')
   expect(calls).not.toContain('rpc')
+})
+
+test('deleting the account stops, without deleting the account, when photo files will not go', async () => {
+  const rpc = vi.fn(async () => ({ error: null }))
+  const bucket = {
+    list: vi.fn(async () => ({ data: [{ name: 'p.jpg' }], error: null })),
+    remove: vi.fn(async () => ({ data: [], error: null })), // refused quietly: nothing removed, no error
+  }
+  const sb = { auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) }, storage: { from: () => bucket }, rpc } as unknown as SupabaseClient
+  await expect(createCloud(sb).auth.deleteAccount()).rejects.toThrow("Couldn't remove your photos")
+  expect(rpc).not.toHaveBeenCalled()
+  expect(bucket.list).toHaveBeenCalledTimes(1)
 })

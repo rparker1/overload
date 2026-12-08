@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { motion } from 'motion/react'
 import { IconCamera, IconPhotoOff } from '@tabler/icons-react'
 import { cloud } from '../data/cloud'
@@ -6,7 +6,7 @@ import * as db from '../data/db'
 import type { Photo } from '../domain/types'
 import { useAuth } from '../state/auth'
 import { todayLocal, useStore } from '../state/store'
-import { drainPhotos, photoImage } from '../sync/photos'
+import { photoImage } from '../sync/photos'
 import { Glass } from '../ui/Glass'
 import { Sheet } from '../ui/Sheet'
 import { shrinkImage } from '../ui/shrink'
@@ -15,26 +15,43 @@ const day = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numer
 const longDay = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 const blobUrl = (b: ArrayBuffer) => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))
 
-/** A photo's image as a URL: from the phone, else downloaded. undefined while looking, null if it isn't anywhere yet. */
-function useImage(id: string, uid: string | null) {
-  const [url, setUrl] = useState<string | null | undefined>(undefined)
+/** True once the element has come near the screen; always true where the browser can't tell. */
+function useSeen(ref: RefObject<Element | null>) {
+  const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined')
   useEffect(() => {
-    let live = true, made: string | null = null
+    if (seen || !ref.current) return
+    const o = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setSeen(true) }, { rootMargin: '300px' })
+    o.observe(ref.current)
+    return () => o.disconnect()
+  }, [ref, seen])
+  return seen
+}
+
+/** A photo's image as a URL: from the phone, else downloaded. undefined while looking, null if it isn't anywhere yet.
+ *  A missing image is looked for again whenever `attempt` changes. */
+function useImage(id: string, uid: string | null, attempt: number, seen = true) {
+  const [url, setUrl] = useState<string | null | undefined>(undefined)
+  const have = typeof url === 'string'
+  useEffect(() => {
+    if (!seen || have) return
+    let live = true
     void (uid ? photoImage(cloud.photos, uid, id) : db.photoBytes(id)).then((b) => {
-      if (!live) return
-      made = b && blobUrl(b)
-      setUrl(made)
+      const made = b && blobUrl(b)
+      if (live) setUrl(made)
+      else if (made) URL.revokeObjectURL(made)
     })
-    return () => { live = false; if (made) URL.revokeObjectURL(made) }
-  }, [id, uid])
+    return () => { live = false }
+  }, [id, uid, attempt, seen, have])
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
   return url
 }
 
-function Tile({ p, uid, onOpen }: { p: Photo; uid: string | null; onOpen(): void }) {
-  const url = useImage(p.id, uid)
+function Tile({ p, uid, attempt, onOpen }: { p: Photo; uid: string | null; attempt: number; onOpen(): void }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const url = useImage(p.id, uid, attempt, useSeen(ref))
   return (
     <li>
-      <button type="button" className="photo-tile" aria-label={`Photo from ${day(p.date)}`} onClick={onOpen}>
+      <button ref={ref} type="button" className="photo-tile" aria-label={`Photo from ${day(p.date)}`} onClick={onOpen}>
         {url ? <img src={url} alt="" loading="lazy" decoding="async" />
           : url === null && <span className="photo-missing"><IconPhotoOff size={18} />Not here yet</span>}
         <span className="photo-date">{day(p.date)}</span>
@@ -43,8 +60,8 @@ function Tile({ p, uid, onOpen }: { p: Photo; uid: string | null; onOpen(): void
   )
 }
 
-function Viewer({ p, uid, onDelete, onClose }: { p: Photo; uid: string | null; onDelete(): void; onClose(): void }) {
-  const url = useImage(p.id, uid)
+function Viewer({ p, uid, attempt, onDelete, onClose }: { p: Photo; uid: string | null; attempt: number; onDelete(): void; onClose(): void }) {
+  const url = useImage(p.id, uid, attempt)
   return (
     <Sheet label={longDay(p.date)} onClose={onClose}>
       <div className="photo-full" style={{ aspectRatio: `${p.w} / ${p.h}` }}>
@@ -59,19 +76,28 @@ function Viewer({ p, uid, onDelete, onClose }: { p: Photo; uid: string | null; o
 /** Progress photos: kept on the phone and in the account's private storage, never shown to friends. */
 export function Photos() {
   const { data, actions } = useStore()
-  const { user, owner } = useAuth()
+  const { user, owner, sendPhotos } = useAuth()
   const uid = user?.id ?? owner
   const [photos, setPhotos] = useState<Photo[]>([])
   const [draft, setDraft] = useState<{ bytes: ArrayBuffer; w: number; h: number; url: string; date: string } | null>(null)
   const [open, setOpen] = useState<Photo | null>(null)
   const [error, setError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const today = todayLocal()
+
+  // images from another phone can arrive after their details: look again on return to the app and every 30 s
+  useEffect(() => {
+    const again = () => { if (document.visibilityState !== 'hidden') setAttempt((n) => n + 1) }
+    const t = setInterval(again, 30_000)
+    document.addEventListener('visibilitychange', again)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', again) }
+  }, [])
 
   // the store reloads when records arrive from the account, so photos from another phone show up too
   useEffect(() => { void db.loadPhotos().then(setPhotos) }, [data])
   const refresh = async () => {
     setPhotos(await db.loadPhotos())
-    if (user) void drainPhotos(cloud.photos, user.id)
+    void sendPhotos()
   }
 
   const choose = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -111,7 +137,7 @@ export function Photos() {
       </div>
       {error && <p role="alert" className="auth-error">That photo couldn't be read. Try another.</p>}
       {photos.length
-        ? <ul className="photo-grid" aria-label="Photos">{photos.map((p) => <Tile key={p.id} p={p} uid={uid} onOpen={() => setOpen(p)} />)}</ul>
+        ? <ul className="photo-grid" aria-label="Photos">{photos.map((p) => <Tile key={p.id} p={p} uid={uid} attempt={attempt} onOpen={() => setOpen(p)} />)}</ul>
         : <p className="empty">Only you can see these. They're kept on this phone and in your account.</p>}
       {draft && (
         <Sheet label="New photo" onClose={closeDraft}>
@@ -124,7 +150,7 @@ export function Photos() {
             disabled={!draft.date || draft.date > today} onClick={save}>Save photo</motion.button>
         </Sheet>
       )}
-      {open && <Viewer p={open} uid={uid} onDelete={() => remove(open)} onClose={() => setOpen(null)} />}
+      {open && <Viewer p={open} uid={uid} attempt={attempt} onDelete={() => remove(open)} onClose={() => setOpen(null)} />}
     </Glass>
   )
 }

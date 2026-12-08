@@ -83,12 +83,15 @@ export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote
   const bucket = () => sb.storage.from(BUCKET)
   /** The database can't remove storage files itself, so they go first; if that fails the account stays whole. */
   async function removeAllPhotos(userId: string) {
-    for (;;) {
+    for (let pass = 0; pass < 100; pass++) {
       const { data, error } = await bucket().list(userId, { limit: 100 })
       check({ error })
       if (!data?.length) return
-      check(await bucket().remove(data.map((f) => `${userId}/${f.name}`)))
+      const removed = await bucket().remove(data.map((f) => `${userId}/${f.name}`))
+      check(removed)
+      if (!removed.data?.length) break // refused without an error: stop rather than loop
     }
+    throw new Error("Couldn't remove your photos, so the account was kept. Try again.")
   }
   const home = () => location.origin + import.meta.env.BASE_URL
   const auth: AuthApi = {

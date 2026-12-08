@@ -148,3 +148,51 @@ test('saving and deleting a photo tell the account sync there is something to se
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Photo from 1 Dec 2026' })).toBeNull())
   expect(onSaved).toHaveBeenCalledTimes(before + 2)
 })
+
+const far = { kind: 'photo' as const, id: 'far', updatedAt: 1, deleted: false, data: { id: 'far', date: '2026-10-05', w: 3, h: 4 } }
+const visible = () => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }
+
+test('an upload that failed once is tried again when the app comes back to the front', async () => {
+  const user = userEvent.setup()
+  await openBody(user)
+  const upload = vi.spyOn(fc.photos, 'upload').mockRejectedValueOnce(new Error('Internal Server Error'))
+  await addPhoto(user, '2026-12-01')
+  await waitFor(() => expect(upload).toHaveBeenCalledTimes(1))
+  const [p] = await db.loadPhotos()
+  expect(fc.server.file(ME, p.id)).toBeUndefined()
+  visible()
+  await waitFor(() => expect(fc.server.file(ME, p.id)).toBeDefined())
+})
+
+test('a placeholder fills in once the image reaches the account', async () => {
+  fc.server.write(ME, [far])
+  const user = userEvent.setup()
+  await openBody(user)
+  const tile = await screen.findByRole('button', { name: 'Photo from 5 Oct 2026' })
+  await within(tile).findByText('Not here yet')
+  await fc.photos.upload(ME, 'far', new Uint8Array([4]).buffer)
+  visible()
+  await waitFor(() => expect(tile.querySelector('img')).toHaveAttribute('src', 'blob:photo'))
+})
+
+test('images load only once their tile scrolls into view', async () => {
+  const seen: { cb: IntersectionObserverCallback; els: Element[] }[] = []
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb: IntersectionObserverCallback) { seen.push({ cb, els: [] }) }
+    observe(el: Element) { seen.at(-1)!.els.push(el) }
+    disconnect() {}
+    unobserve() {}
+  })
+  await fc.photos.upload(ME, 'far', new Uint8Array([4]).buffer)
+  fc.server.write(ME, [far])
+  const download = vi.spyOn(fc.photos, 'download')
+  const user = userEvent.setup()
+  await openBody(user)
+  const tile = await screen.findByRole('button', { name: 'Photo from 5 Oct 2026' })
+  await new Promise((r) => setTimeout(r, 50))
+  expect(download).not.toHaveBeenCalled()
+  const o = seen.find((x) => x.els.some((e) => e.contains(tile) || tile.contains(e)))!
+  o.cb([{ isIntersecting: true, target: o.els[0] } as unknown as IntersectionObserverEntry], {} as IntersectionObserver)
+  await waitFor(() => expect(tile.querySelector('img')).toHaveAttribute('src', 'blob:photo'))
+  vi.unstubAllGlobals()
+})
