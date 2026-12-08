@@ -55,7 +55,7 @@ export function nextAim(ex: Exercise, done: { kg: number | null; reps: number },
   const added = done.kg - floor
   const round = (kg: number) => Number(kg.toFixed(6))
   if (done.reps < ex.repMin) {
-    const less = Math.max(0, Math.min(Math.floor((added * 0.95) / step + 1e-9) * step, added - step))
+    const less = Math.max(0, Math.min(Math.round((added * 0.95) / step) * step, added - step))
     const kg = round(floor + less)
     return { kg, reps: ex.repMin, note: `Got ${done.reps}, under ${ex.repMin} → ${fmtWeight(kg, unit)}` }
   }

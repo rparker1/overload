@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { IconBook2, IconCheck, IconHourglass, IconPlayerPlayFilled, IconPlus, IconTrash, IconX } from '@tabler/icons-react'
+import { IconBook2, IconCheck, IconHourglass, IconPlayerPlayFilled, IconPlus, IconTrash, IconTrendingUp, IconX } from '@tabler/icons-react'
 import { guideIdFor } from '../data/guides'
 import { elapsed, startSession, tickToWorkSet } from '../domain/schedule'
 import { bodyweightOn, sessionMetric } from '../domain/strength'
@@ -191,6 +191,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
                 </div>
               </div>
               {ex.addBodyweight && bw != null && <div className="lb">Weight includes your {kg(bw, u)} bodyweight</div>}
+              {(() => { const note = it.sets.find((y) => !y.done && !y.warmup)?.aim?.note; return note ? <p className="aim-line"><IconTrendingUp size={14} aria-hidden />{note}</p> : null })()}
               {timerHere && s.timer && <SetTimer t={s.timer} now={Date.now()} name={`${ex.name} set ${it.sets.indexOf(timerHere) + 1}`}
                 onPause={() => save({ ...s, timer: pauseTimer(s.timer!, Date.now()) })} onResume={() => save({ ...s, timer: resumeTimer(s.timer!, Date.now()) })}
                 onStop={() => stopTimer(timerSeconds(s.timer!, Date.now()))} />}
@@ -201,7 +202,6 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
                 {timed && <span />}<span /></div>
               {it.sets.map((x, j) => {
                 const name = `${ex.name} set ${j + 1}`
-                const next = it.sets.findIndex((y) => !y.done && !y.warmup) === j
                 return (
                   <div key={x.id}>
                     <div className={`set-line${x.done ? ' done' : ''}${timed ? ' timed' : ''}`}>
@@ -228,7 +228,6 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
                         onClick={() => toggle(i, j, ex)}><IconCheck size={18} stroke={2.4} /></motion.button>
                     </div>
                     {ex.type === 'distance' && x.metres && x.reps ? <p className="pace-line">{fmtPace(x.reps, x.metres, u)}</p> : null}
-                    {next && x.aim?.note && <p className="aim-line">{x.aim.note}</p>}
                     {errors[x.id] && <p className="set-err" role="alert">{errors[x.id]}</p>}
                   </div>
                 )

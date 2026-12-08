@@ -17,6 +17,10 @@ test('inside the range the next set holds the weight and matches the reps', () =
   expect(nextAim(bench, { kg: 80, reps: 10 }, 'kg', null)).toEqual({ kg: 80, reps: 10, note: 'Same weight, aim for 10' })
 })
 
+test('the lighter weight rounds to the nearest step', () => {
+  expect(nextAim(bench, { kg: 102.5, reps: 5 }, 'kg', null)).toMatchObject({ kg: 97.5 })
+})
+
 test('a loaded exercise never drops below bodyweight', () => {
   expect(nextAim(exercise('pull-up'), { kg: 82.5, reps: 3 }, 'kg', 80)).toMatchObject({ kg: 80, reps: 5 })
 })
