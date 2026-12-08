@@ -86,7 +86,7 @@ export function createSync({ remote, userId, onApplied }: { remote: Remote; user
     async start() {
       const owner = await db.getSyncMeta('owner')
       if (owner !== null && owner !== userId) {
-        const waiting = (await db.pendingChanges()).length
+        const waiting = await db.unsentCount()
         if (waiting) throw new OwnerConflict(waiting)
       }
       if (stopped) return

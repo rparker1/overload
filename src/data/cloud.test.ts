@@ -63,3 +63,48 @@ test('a username search matches _ literally and ignores case and spaces', async 
   expect(prefixPattern(' Ross_P ')).toBe('ross\\_p%')
   expect(prefixPattern('50%')).toBe('50\\%%')
 })
+
+test('photos go to {user}/{photo}.jpg as JPEGs, replacing any earlier upload', async () => {
+  const upload = vi.fn(async () => ({ data: {}, error: null }))
+  const from = vi.fn(() => ({ upload }))
+  await createCloud({ storage: { from } } as unknown as SupabaseClient).photos.upload('u1', 'p', new ArrayBuffer(3))
+  expect(from).toHaveBeenCalledWith('progress-photos')
+  expect(upload).toHaveBeenCalledWith('u1/p.jpg', expect.any(ArrayBuffer), { contentType: 'image/jpeg', upsert: true })
+})
+
+test('deleting the account removes every photo file first, a page at a time, and stops if that fails', async () => {
+  const calls: string[] = []
+  let left = Array.from({ length: 150 }, (_, i) => ({ name: `p${i}.jpg` }))
+  let failRemove = false
+  const bucket = {
+    list: vi.fn(async (dir: string, o: { limit: number }) => { calls.push(`list ${dir}`); return { data: left.slice(0, o.limit), error: null } }),
+    remove: vi.fn(async (paths: string[]) => {
+      if (failRemove) return { data: null, error: { message: 'Failed to fetch' } }
+      calls.push(`remove ${paths.length}`)
+      left = left.filter((f) => !paths.includes(`u1/${f.name}`))
+      return { data: paths.map((name) => ({ name })), error: null }
+    }),
+  }
+  const sb = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) },
+    storage: { from: () => bucket },
+    rpc: vi.fn(async () => { calls.push('rpc'); return { error: null } }),
+  } as unknown as SupabaseClient
+  await createCloud(sb).auth.deleteAccount()
+  expect(calls).toEqual(['list u1', 'remove 100', 'list u1', 'remove 50', 'list u1', 'rpc'])
+  left = [{ name: 'x.jpg' }]; failRemove = true; calls.length = 0
+  await expect(createCloud(sb).auth.deleteAccount()).rejects.toThrow('Failed to fetch')
+  expect(calls).not.toContain('rpc')
+})
+
+test('deleting the account stops, without deleting the account, when photo files will not go', async () => {
+  const rpc = vi.fn(async () => ({ error: null }))
+  const bucket = {
+    list: vi.fn(async () => ({ data: [{ name: 'p.jpg' }], error: null })),
+    remove: vi.fn(async () => ({ data: [], error: null })), // refused quietly: nothing removed, no error
+  }
+  const sb = { auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) }, storage: { from: () => bucket }, rpc } as unknown as SupabaseClient
+  await expect(createCloud(sb).auth.deleteAccount()).rejects.toThrow("Couldn't remove your photos")
+  expect(rpc).not.toHaveBeenCalled()
+  expect(bucket.list).toHaveBeenCalledTimes(1)
+})

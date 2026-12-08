@@ -162,7 +162,7 @@ function statusText({ state, waiting }: SyncStatus) {
 }
 
 function Account({ onMessage }: { onMessage: (m: string) => void }) {
-  const { user, owner, auth, sync, status, signOut, deleteAccount, setWantSignIn } = useAuth()
+  const { user, owner, auth, sync, status, signOut, deleteAccount, setWantSignIn, sendPhotos } = useAuth()
   const [sheet, setSheet] = useState<'delete' | 'password' | 'privacy' | null>(null)
   const [typed, setTyped] = useState('')
   const [password, setPassword] = useState('')
@@ -177,10 +177,9 @@ function Account({ onMessage }: { onMessage: (m: string) => void }) {
   const close = () => { setSheet(null); setTyped(''); setPassword(''); setError(null) }
 
   const leave = async () => {
-    if (!(await sync?.flush())) {
-      const n = (await db.pendingChanges()).length
-      if (n && !confirm(`${plural(n)} ${n === 1 ? "hasn't" : "haven't"} synced yet and will be lost. Sign out anyway?`)) return
-    }
+    await Promise.all([sync?.flush(), sendPhotos()])
+    const n = await db.unsentCount()
+    if (n && !confirm(`${plural(n)} ${n === 1 ? "hasn't" : "haven't"} synced yet and will be lost. Sign out anyway?`)) return
     try { await signOut() } catch (e) { onMessage(e instanceof Error ? e.message : 'Could not sign out. Try again') }
   }
   const remove = async () => {

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { cloud, type AuthApi, type AuthUser } from '../data/cloud'
 import * as db from '../data/db'
 import { OwnerConflict, createSync, type SyncStatus } from '../sync/engine'
+import { drainPhotos, pausePhotos } from '../sync/photos'
 
 type Sync = ReturnType<typeof createSync>
 type Auth = {
@@ -22,12 +23,14 @@ type Auth = {
   /** Sign out and clear this phone; the app shows nothing until both are done. */
   signOut(): Promise<void>
   deleteAccount(): Promise<void>
+  /** Send waiting photo images, once this phone is confirmed as the signed-in account's. */
+  sendPhotos(): Promise<void>
 }
 
 const IDLE: SyncStatus = { state: 'synced', waiting: 0 }
 const Ctx = createContext<Auth>({
   user: null, owner: null, auth: cloud.auth, sync: null, status: IDLE, notice: null, wantSignIn: false,
-  setWantSignIn() {}, setOnApplied() {}, async signOut() {}, async deleteAccount() {},
+  setWantSignIn() {}, setOnApplied() {}, async signOut() {}, async deleteAccount() {}, async sendPhotos() {},
 })
 export const INTRO_SEEN = 'overload:intro'
 const FIRST_PULL_WAIT_MS = 4000
@@ -73,6 +76,19 @@ export function AuthProvider({ children, fallback }: { children: ReactNode; fall
     return () => { live = false; off(); void s.stop() }
   }, [uid])
 
+  // images need a session, and only go once the sync engine has confirmed this phone's data is that account's
+  const mine = user && owner === user.id ? user.id : null
+  const sendPhotos = useCallback(async () => { if (mine) await drainPhotos(cloud.photos, mine) }, [mine])
+  useEffect(() => {
+    if (!mine) return
+    const go = () => { if (document.visibilityState !== 'hidden') void sendPhotos() }
+    go()
+    window.addEventListener('online', go)
+    document.addEventListener('visibilitychange', go)
+    return () => { window.removeEventListener('online', go); document.removeEventListener('visibilitychange', go) }
+  }, [mine, sendPhotos])
+  useEffect(() => { if (status.state === 'synced') void sendPhotos() }, [status.state, sendPhotos]) // after each good sync
+
   const setOnApplied = useCallback((fn: () => void) => {
     applied.current = fn
     if (missed.current) { missed.current = false; fn() }
@@ -90,14 +106,17 @@ export function AuthProvider({ children, fallback }: { children: ReactNode; fall
     try { await forget() } finally { setBusy(false) }
   }, [])
   const deleteAccount = useCallback(async () => {
-    await cloud.auth.deleteAccount() // if this fails nothing else has changed, and the user sees why
-    setBusy(true)
-    try { await forget() } finally { setBusy(false) }
+    const resume = await pausePhotos() // no upload may land after the files are removed
+    try {
+      await cloud.auth.deleteAccount() // if this fails nothing else has changed, and the user sees why
+      setBusy(true)
+      await forget()
+    } finally { resume(); setBusy(false) }
   }, [])
 
   const value = useMemo<Auth>(() => ({
-    user: user ?? null, owner: owner ?? null, auth: cloud.auth, sync, status, notice, wantSignIn, setWantSignIn, setOnApplied, signOut, deleteAccount,
-  }), [user, owner, sync, status, notice, wantSignIn, setOnApplied, signOut, deleteAccount])
+    user: user ?? null, owner: owner ?? null, auth: cloud.auth, sync, status, notice, wantSignIn, setWantSignIn, setOnApplied, signOut, deleteAccount, sendPhotos,
+  }), [user, owner, sync, status, notice, wantSignIn, setOnApplied, signOut, deleteAccount, sendPhotos])
   // with an owner the app opens at once; finding the session can take a while with no signal
   if (owner === undefined || (user === undefined && !owner) || busy || (uid && readyFor !== uid)) return <>{fallback}</>
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

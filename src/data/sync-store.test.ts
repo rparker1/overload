@@ -170,3 +170,71 @@ test('loaded-lift history is rounded to the plate step once, and only changed wo
   expect(odd.sets.map((s) => s.kg)).toEqual([Math.round(12.7 / pu.incrementKg) * pu.incrementKg, 101.3])
   expect((await db.pendingChanges()).map((c) => c.id)).toEqual(['odd'])
 })
+
+const photo = (id: string, date = '2026-12-01') => ({ id, date, w: 1200, h: 1600 })
+const bytes = (n: number) => new Uint8Array([n, n, n]).buffer
+
+test('saving a photo queues its record and an upload; the bytes stay on the phone', async () => {
+  await db.savePhoto(photo('p'), bytes(7))
+  expect(await db.pendingChanges()).toEqual([{ kind: 'photo', id: 'p', updatedAt: 1000, deleted: false, data: photo('p') }])
+  expect(await db.photoJobs()).toEqual([{ id: 'p', state: 'upload' }])
+  expect(new Uint8Array((await db.photoBytes('p'))!)).toEqual(new Uint8Array([7, 7, 7]))
+})
+
+test('photos load newest date first', async () => {
+  await db.savePhoto(photo('a', '2026-11-01'), bytes(1))
+  await db.savePhoto(photo('b', '2026-12-01'), bytes(2))
+  expect((await db.loadPhotos()).map((p) => p.id)).toEqual(['b', 'a'])
+})
+
+test('deleting a photo queues a tombstone and a delete, and forgets the bytes', async () => {
+  await db.savePhoto(photo('p'), bytes(7))
+  await db.photoJobDone('p', 'upload')
+  clock = 2000
+  await db.deletePhoto('p')
+  expect(await db.pendingChanges()).toEqual([{ kind: 'photo', id: 'p', updatedAt: 2000, deleted: true, data: null }])
+  expect(await db.photoJobs()).toEqual([{ id: 'p', state: 'delete' }])
+  expect(await db.photoBytes('p')).toBeNull()
+  expect(await db.loadPhotos()).toEqual([])
+})
+
+test('a photo deleted before it was uploaded still asks the account to remove it, in case the upload landed', async () => {
+  await db.savePhoto(photo('p'), bytes(7))
+  await db.deletePhoto('p')
+  expect(await db.photoJobs()).toEqual([{ id: 'p', state: 'delete' }])
+})
+
+test('photoJobDone leaves cached bytes but clears the job', async () => {
+  await db.savePhoto(photo('p'), bytes(7))
+  await db.photoJobDone('p', 'upload')
+  expect(await db.photoJobs()).toEqual([])
+  expect(await db.photoBytes('p')).not.toBeNull()
+})
+
+test('a photo from another device lands in loadPhotos without bytes until cached', async () => {
+  await db.applyRemote([row('photo', 'p', photo('p'), 500)])
+  expect(await db.loadPhotos()).toEqual([photo('p')])
+  expect(await db.photoBytes('p')).toBeNull()
+  await db.cachePhoto('p', bytes(9))
+  expect(await db.photoBytes('p')).not.toBeNull()
+  expect(await db.photoJobs()).toEqual([])
+})
+
+test('a remote photo tombstone removes the record and its cached bytes', async () => {
+  await db.applyRemote([row('photo', 'p', photo('p'), 500)])
+  await db.cachePhoto('p', bytes(9))
+  await db.applyRemote([row('photo', 'p', null, 600, true)])
+  expect(await db.loadPhotos()).toEqual([])
+  expect(await db.photoBytes('p')).toBeNull()
+})
+
+test('queueEverything includes photos, and clearAllLocal clears photos and their bytes', async () => {
+  await db.savePhoto(photo('p'), bytes(7))
+  await db.clearPending(await db.pendingChanges())
+  await db.queueEverything()
+  expect((await db.pendingChanges()).some((c) => c.kind === 'photo' && c.id === 'p')).toBe(true)
+  await db.clearAllLocal()
+  expect(await db.loadPhotos()).toEqual([])
+  expect(await db.photoBytes('p')).toBeNull()
+  expect(await db.photoJobs()).toEqual([])
+})

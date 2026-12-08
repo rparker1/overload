@@ -40,6 +40,15 @@ export interface SocialApi {
   setDisplayName(userId: string, name: string): Promise<void>
 }
 
+/** Progress-photo images in the private bucket, at {userId}/{photoId}.jpg; only the owner can reach them. */
+export interface PhotoFiles {
+  upload(userId: string, id: string, bytes: ArrayBuffer): Promise<void>
+  download(userId: string, id: string): Promise<ArrayBuffer>
+  remove(userId: string, id: string): Promise<void>
+}
+const BUCKET = 'progress-photos'
+const photoPath = (userId: string, id: string) => `${userId}/${id}.jpg`
+
 /** Usernames are a–z 0–9 _, and _ is a wildcard in a LIKE pattern, so it must be escaped. */
 export const prefixPattern = (text: string) => `${text.trim().toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 
@@ -70,7 +79,20 @@ const check = ({ error }: { error: { message: string } | null }) => { if (error)
 const toPerson = (r: { id: string; username: string; display_name: string }): Person => ({ id: r.id, username: r.username, displayName: r.display_name })
 const STATS = 'user_id, level, xp, ranks, prs'
 
-export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote; social: SocialApi } {
+export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote; social: SocialApi; photos: PhotoFiles } {
+  const bucket = () => sb.storage.from(BUCKET)
+  /** The database can't remove storage files itself, so they go first; if that fails the account stays whole. */
+  async function removeAllPhotos(userId: string) {
+    for (let pass = 0; pass < 100; pass++) {
+      const { data, error } = await bucket().list(userId, { limit: 100 })
+      check({ error })
+      if (!data?.length) return
+      const removed = await bucket().remove(data.map((f) => `${userId}/${f.name}`))
+      check(removed)
+      if (!removed.data?.length) break // refused without an error: stop rather than loop
+    }
+    throw new Error("Couldn't remove your photos, so the account was kept. Try again.")
+  }
   const home = () => location.origin + import.meta.env.BASE_URL
   const auth: AuthApi = {
     async current() { return toUser((await sb.auth.getSession()).data.session?.user) },
@@ -88,7 +110,11 @@ export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote
     async resetPassword(email) { check(await sb.auth.resetPasswordForEmail(email, { redirectTo: home() })) },
     // this phone only, and the session is removed before any request, so it works offline; other devices stay signed in
     async signOut() { await sb.auth.signOut({ scope: 'local' }) },
-    async deleteAccount() { check(await sb.rpc('delete_my_account')) },
+    async deleteAccount() {
+      const id = (await sb.auth.getSession()).data.session?.user.id
+      if (id) await removeAllPhotos(id)
+      check(await sb.rpc('delete_my_account'))
+    },
     async updatePassword(password) { check(await sb.auth.updateUser({ password })) },
     async usernameAvailable(name) {
       const { data, error } = await sb.rpc('username_available', { name })
@@ -195,7 +221,16 @@ export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote
       check(await sb.from('profiles').update({ display_name: name.trim() }).eq('id', userId))
     },
   }
-  return { auth, remote, social }
+  const photos: PhotoFiles = {
+    async upload(userId, id, bytes) { check(await bucket().upload(photoPath(userId, id), bytes, { contentType: 'image/jpeg', upsert: true })) },
+    async download(userId, id) {
+      const { data, error } = await bucket().download(photoPath(userId, id))
+      check({ error })
+      return data!.arrayBuffer()
+    },
+    async remove(userId, id) { check(await bucket().remove([photoPath(userId, id)])) },
+  }
+  return { auth, remote, social, photos }
 }
 
 export const cloud = createCloud(createClient(URL, KEY))

@@ -189,3 +189,39 @@ test('a delete that fails leaves syncing running', async () => {
   fc.server.write(me.id, [{ kind: 'workout', id: 'from-b', updatedAt: Date.now() + 1000, deleted: false, data: { ...wo('2026-12-01', []), id: 'from-b' } }])
   await waitFor(async () => expect((await db.loadAll()).workouts.some((x) => x.id === 'from-b')).toBe(true))
 })
+
+const photo = { id: 'p', date: '2026-12-01', w: 3, h: 4 }
+
+test('sign out warns when a photo has not uploaded yet, even if everything else has synced', async () => {
+  fc.server.setUser(me)
+  await withProfile()
+  const user = userEvent.setup()
+  render(<App />)
+  const card = (await goToSettings(user)).closest('.glass') as HTMLElement
+  vi.spyOn(fc.photos, 'upload').mockRejectedValue(new Error('Internal Server Error'))
+  await db.savePhoto(photo, new Uint8Array([1]).buffer)
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await user.click(within(card).getByRole('button', { name: 'Sign out' }))
+  await waitFor(() => expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/1 change hasn't synced yet and will be lost/)))
+  expect(await db.photoBytes('p')).not.toBeNull()
+  confirm.mockRestore()
+})
+
+test("signing in as another account never sends the last account's photos to it", async () => {
+  signedOut()
+  await withProfile()
+  await db.setSyncMeta('owner', 'old-account')
+  await db.savePhoto(photo, new Uint8Array([1]).buffer)
+  await db.clearPending(await db.pendingChanges())
+  const upload = vi.spyOn(fc.photos, 'upload')
+  const user = userEvent.setup()
+  render(<App />)
+  await goToSettings(user)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  await user.type(await screen.findByLabelText('Email'), 'other@example.com')
+  await user.type(screen.getByLabelText('Password'), 'longpassword')
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/from another account/)
+  expect(upload).not.toHaveBeenCalled()
+  expect(await db.photoJobs()).toEqual([{ id: 'p', state: 'upload' }])
+})

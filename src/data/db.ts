@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb'
-import type { AppData, Change, Exercise, Kind, Plan, Profile, RemoteRow, Routine, Session, Workout } from '../domain/types'
+import type { AppData, Change, Exercise, Kind, Photo, Plan, Profile, RemoteRow, Routine, Session, Workout } from '../domain/types'
 import { SEED_EXERCISES } from './seed'
 import { CATALOGUE } from './catalogue'
 import { roundAdded } from '../domain/strength'
@@ -14,11 +14,16 @@ interface OverloadDB extends DBSchema {
   outbox: { key: string; value: Change }
   stamps: { key: string; value: number }
   sync: { key: string; value: string }
+  photos: { key: string; value: Photo }
+  /** A photo's image on this phone, and what the account still needs told about it. */
+  photoFiles: { key: string; value: PhotoFile }
 }
+type PhotoJob = 'upload' | 'delete'
+interface PhotoFile { bytes: ArrayBuffer | null; job: PhotoJob | null }
 
 let dbp: Promise<IDBPDatabase<OverloadDB>> | null = null
 const db = () =>
-  (dbp ??= openDB<OverloadDB>('overload', 3, {
+  (dbp ??= openDB<OverloadDB>('overload', 4, {
     upgrade(d, oldVersion) {
       if (oldVersion < 1) {
         d.createObjectStore('profile')
@@ -34,6 +39,10 @@ const db = () =>
         d.createObjectStore('outbox')
         d.createObjectStore('stamps')
         d.createObjectStore('sync')
+      }
+      if (oldVersion < 4) { // progress photos: details sync like any record; images are held apart
+        d.createObjectStore('photos', { keyPath: 'id' })
+        d.createObjectStore('photoFiles')
       }
     },
   }))
@@ -71,11 +80,11 @@ export const saveProfile = (p: Profile) => write('profile', 'me', p)
 
 // ---- sync bookkeeping: every save stamps the record and queues it, in the same transaction ----
 
-const STORE = { exercise: 'exercises', workout: 'workouts', routine: 'routines', plan: 'plans', profile: 'profile' } as const
+const STORE = { exercise: 'exercises', workout: 'workouts', routine: 'routines', plan: 'plans', profile: 'profile', photo: 'photos' } as const
 type Synced = keyof typeof STORE
 type Name = StoreNames<OverloadDB>
-const ALL: Name[] = ['profile', 'exercises', 'workouts', 'routines', 'plans', 'meta', 'outbox', 'stamps', 'sync']
-const SYNCED: Name[] = [...Object.values(STORE), 'outbox', 'stamps']
+const ALL: Name[] = ['profile', 'exercises', 'workouts', 'routines', 'plans', 'meta', 'outbox', 'stamps', 'sync', 'photos', 'photoFiles']
+const SYNCED: Name[] = [...Object.values(STORE), 'outbox', 'stamps', 'photoFiles']
 type Tx = IDBPTransaction<OverloadDB, Name[], 'readwrite'>
 interface Raw { get(k: string): Promise<unknown>; getAll(): Promise<unknown[]>; put(v: unknown, k?: string): Promise<unknown>; delete(k: string): Promise<void>; clear(): Promise<void> }
 const os = (tx: Tx, n: Name) => tx.objectStore(n) as unknown as Raw
@@ -91,11 +100,11 @@ function track(tx: Tx, kind: Synced, id: string, data: unknown | null, at = Date
   const change: Change = { kind, id, updatedAt: at, deleted: data === null, data }
   return Promise.all([os(tx, 'outbox').put(change, keyOf(kind, id)), os(tx, 'stamps').put(at, keyOf(kind, id))])
 }
-async function write(kind: Synced, id: string, data: unknown | null) {
+async function write(kind: Synced, id: string, data: unknown | null, also?: (tx: Tx) => Promise<unknown>) {
   const tx = (await db()).transaction(SYNCED, 'readwrite')
   // never stamp below the copy being replaced, or a phone with a slow clock would have its edit dropped by the server
   const was = ((await os(tx, 'stamps').get(keyOf(kind, id))) as number | undefined) ?? 0
-  await Promise.all([putRecord(tx, kind, id, data), track(tx, kind, id, data, Math.max(Date.now(), was + 1)), tx.done])
+  await Promise.all([putRecord(tx, kind, id, data), track(tx, kind, id, data, Math.max(Date.now(), was + 1)), also?.(tx), tx.done])
 }
 
 /** Built-ins go in with the oldest possible stamp, so any copy the account already has wins. */
@@ -122,6 +131,8 @@ function mergeProfiles(older: Profile, newer: Profile): Profile {
 }
 
 export const pendingChanges = async (): Promise<Change[]> => (await db()).getAll('outbox')
+/** Everything that would be lost if the phone were cleared now: queued records and images not yet uploaded. */
+export const unsentCount = async () => (await pendingChanges()).length + (await photoJobs()).filter((j) => j.state === 'upload').length
 
 /** Drop what was pushed, but keep any entry edited again since the push began. */
 export async function clearPending(sent: Change[]) {
@@ -139,7 +150,7 @@ export async function applyRemote(rows: RemoteRow[]): Promise<{ changed: boolean
   const stamps = os(tx, 'stamps'), outbox = os(tx, 'outbox')
   let changed = false
   for (const r of rows) {
-    if (!isSynced(r.kind)) continue // photos arrive in a later release
+    if (!isSynced(r.kind)) continue
     const key = keyOf(r.kind, r.id), mine = ((await stamps.get(key)) as number | undefined) ?? 0
     const local = r.kind === 'profile' && !r.deleted ? (await os(tx, 'profile').get('me')) as Profile | undefined : undefined
     if (local) {
@@ -157,6 +168,7 @@ export async function applyRemote(rows: RemoteRow[]): Promise<{ changed: boolean
     if (r.updatedAt <= mine) continue
     changed = true
     await Promise.all([putRecord(tx, r.kind, r.id, r.deleted ? null : r.data), stamps.put(r.updatedAt, key), outbox.delete(key)])
+    if (r.kind === 'photo' && r.deleted) await os(tx, 'photoFiles').delete(r.id) // deleted on another phone, which removes the file
   }
   await tx.done
   return { changed }
@@ -173,6 +185,7 @@ export async function queueEverything() {
     ...(await os(tx, 'workouts').getAll() as Workout[]).map((w): [Synced, string, unknown] => ['workout', w.id, w]),
     ...(await os(tx, 'routines').getAll() as Routine[]).map((r): [Synced, string, unknown] => ['routine', r.id, r]),
     ...(await os(tx, 'plans').getAll() as Plan[]).map((p): [Synced, string, unknown] => ['plan', p.date, p]),
+    ...(await os(tx, 'photos').getAll() as Photo[]).map((p): [Synced, string, unknown] => ['photo', p.id, p]),
   ]
   const profile = await os(tx, 'profile').get('me')
   if (profile) items.push(['profile', 'me', profile])
@@ -193,6 +206,39 @@ export async function roundLoadedSets() {
     const sets = w.sets.map((s) => { const ex = loaded.get(s.exerciseId); return ex ? { ...s, kg: roundAdded(s.kg, ex) } : s })
     if (sets.some((s, i) => s.kg !== w.sets[i].kg)) await saveWorkout({ ...w, sets })
   }
+}
+
+// ---- progress photos ----
+
+const fileTx = async () => (await db()).transaction('photoFiles', 'readwrite')
+
+/** The details sync as a record; the image waits on the phone until it is uploaded. */
+export const savePhoto = (p: Photo, bytes: ArrayBuffer) =>
+  write('photo', p.id, p, (tx) => os(tx, 'photoFiles').put({ bytes, job: 'upload' } satisfies PhotoFile, p.id))
+/** Always asks the account to remove the file, in case an upload landed before the delete. */
+export const deletePhoto = (id: string) =>
+  write('photo', id, null, (tx) => os(tx, 'photoFiles').put({ bytes: null, job: 'delete' } satisfies PhotoFile, id))
+export const loadPhotos = async (): Promise<Photo[]> =>
+  (await (await db()).getAll('photos')).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+export const photoBytes = async (id: string): Promise<ArrayBuffer | null> => (await (await db()).get('photoFiles', id))?.bytes ?? null
+/** Keep an image downloaded from the account. */
+export async function cachePhoto(id: string, bytes: ArrayBuffer) {
+  const tx = await fileTx()
+  const f = await tx.store.get(id)
+  if (f?.job !== 'delete') await tx.store.put({ bytes, job: f?.job ?? null }, id)
+  await tx.done
+}
+export async function photoJobs(): Promise<{ id: string; state: PhotoJob }[]> {
+  const tx = (await db()).transaction('photoFiles')
+  const [ids, files] = await Promise.all([tx.store.getAllKeys(), tx.store.getAll()])
+  return ids.flatMap((id, i) => files[i].job ? [{ id, state: files[i].job }] : [])
+}
+/** Clear a finished job, unless the photo was changed again meanwhile (deleted while uploading, say). */
+export async function photoJobDone(id: string, state: PhotoJob) {
+  const tx = await fileTx()
+  const f = await tx.store.get(id)
+  if (f?.job === state) await (f.bytes ? tx.store.put({ ...f, job: null }, id) : tx.store.delete(id))
+  await tx.done
 }
 
 export const getSyncMeta = async (k: 'owner' | 'cursor' | 'stats'): Promise<string | null> => (await (await db()).get('sync', k)) ?? null

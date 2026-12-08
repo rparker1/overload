@@ -8,6 +8,7 @@ import { dayNumber } from '../domain/predict'
 import { Glass } from '../ui/Glass'
 import { RollingNumber } from '../ui/RollingNumber'
 import { TrendChart } from '../ui/TrendChart'
+import { Photos } from './Photos'
 
 const shortDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 const one = (v: number) => Math.round(v * 10) / 10
@@ -79,6 +80,7 @@ export function BodyProgress() {
           ))}
         </Glass>
       )}
+      <Photos />
     </>
   )
 }
