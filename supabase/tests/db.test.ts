@@ -84,6 +84,14 @@ describe('accounts', () => {
   })
 })
 
+describe('photos', () => {
+  test('the photo bucket takes only JPEGs up to 2 MB', async () => {
+    await su()
+    expect(await q(`select file_size_limit, allowed_mime_types from storage.buckets where id = 'progress-photos'`))
+      .toEqual([{ file_size_limit: 2097152, allowed_mime_types: ['image/jpeg'] }])
+  })
+})
+
 describe('records', () => {
   test('records are on the live-update channel', async () => {
     const r = await db.query(`select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'records'`)

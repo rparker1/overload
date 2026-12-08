@@ -97,6 +97,9 @@ export interface Session {
 export interface Rest { setId: string; target: number; elapsedMs: number; runningSince: number | null }
 export interface SetTimer { setId: string; target: number | null; elapsedMs: number; runningSince: number | null }
 
+/** A progress photo's details; the image itself is kept apart, on the phone and in the account's private bucket. */
+export interface Photo { id: string; date: string; w: number; h: number }
+
 /** Kinds of record that sync to the account; plans use their date as id, the profile 'me'. */
 export type Kind = 'exercise' | 'workout' | 'routine' | 'plan' | 'profile' | 'photo'
 /** A local edit waiting to go up; deleted edits carry null data. */
