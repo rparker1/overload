@@ -1,6 +1,7 @@
-import type { Change, RemoteRow } from '../domain/types'
+import type { Change, Exercise, RemoteRow, Workout } from '../domain/types'
 import type { Remote } from '../sync/engine'
-import type { AuthApi, AuthUser } from '../data/cloud'
+import type { AuthApi, AuthUser, Person, SocialApi } from '../data/cloud'
+import type { PublicStats } from '../domain/public'
 
 /** An in-memory account server with the same rules as the real one: an older edit never overwrites a newer one. */
 export function fakeCloud({ user = null as AuthUser | null } = {}) {
@@ -8,9 +9,17 @@ export function fakeCloud({ user = null as AuthUser | null } = {}) {
   const subs = new Set<{ userId: string; cb: (rows: RemoteRow[]) => void }>()
   let tick = 0, writes = 0
   let gate: Promise<void> | null = null
+  const people = new Map<string, Person>()
+  let friendships: { requester: string; addressee: string; status: 'pending' | 'accepted' }[] = []
+  const published = new Map<string, PublicStats>()
   const server = {
     offline: false,
-    reset() { rows.clear(); subs.clear(); server.offline = false; gate = null },
+    reset() { rows.clear(); subs.clear(); server.offline = false; gate = null; people.clear(); friendships = []; published.clear() },
+    addPerson(p: Person) { people.set(p.id, p) },
+    befriend(requester: string, addressee: string, status: 'pending' | 'accepted' = 'accepted') { friendships.push({ requester, addressee, status }) },
+    publish(id: string, st: PublicStats) { published.set(id, st) },
+    stats: (id: string) => published.get(id),
+    friendships: () => friendships,
     /** Hold every pull until the returned function is called. */
     hold() { let open = () => {}; gate = new Promise<void>((r) => { open = r }); return () => { gate = null; open() } },
     get writes() { return writes },
@@ -55,5 +64,47 @@ export function fakeCloud({ user = null as AuthUser | null } = {}) {
     async updatePassword() { down() },
     async usernameAvailable(name) { return !taken.has(name) },
   }
-  return { auth, remote, server: Object.assign(server, { setUser }) }
+  // the same reach as the access rules: yourself, and accepted friends for workouts, exercises and stats
+  const me = () => { down(); if (!user) throw new Error('JWT expired'); return user.id }
+  const pairOf = (a: string, b: string) => friendships.find((f) => (f.requester === a && f.addressee === b) || (f.requester === b && f.addressee === a))
+  const visible = (id: string) => id === me() || pairOf(me(), id)?.status === 'accepted'
+  const social: SocialApi = {
+    async publishStats(userId, st) { if (me() !== userId) throw new Error('row-level security'); published.set(userId, structuredClone(st)) },
+    async lists(userId) {
+      me()
+      const mine = friendships.filter((f) => f.requester === userId || f.addressee === userId)
+      const other = (f: (typeof mine)[number]) => people.get(f.requester === userId ? f.addressee : f.requester)!
+      return {
+        me: people.get(userId) ?? null,
+        friends: mine.filter((f) => f.status === 'accepted').map(other),
+        incoming: mine.filter((f) => f.status === 'pending' && f.addressee === userId).map(other),
+        outgoing: mine.filter((f) => f.status === 'pending' && f.requester === userId).map(other),
+      }
+    },
+    async search(text, userId) {
+      me()
+      const q = text.trim().toLowerCase()
+      return q ? [...people.values()].filter((p) => p.id !== userId && p.username.startsWith(q)).sort((a, b) => a.username.localeCompare(b.username)).slice(0, 10) : []
+    },
+    async request(username) {
+      const mine = me(), them = [...people.values()].find((p) => p.username === username.toLowerCase())
+      if (!them || them.id === mine) return 'not_found'
+      const f = pairOf(mine, them.id)
+      if (f?.status === 'accepted') return 'accepted'
+      if (f && f.requester === them.id) { f.status = 'accepted'; return 'accepted' }
+      if (!f) friendships.push({ requester: mine, addressee: them.id, status: 'pending' })
+      return 'requested'
+    },
+    async accept(userId, from) { me(); const f = friendships.find((x) => x.requester === from && x.addressee === userId); if (f) f.status = 'accepted' },
+    async remove(userId, other) { me(); friendships = friendships.filter((f) => f !== pairOf(userId, other)) },
+    async stats(ids) { return Object.fromEntries(ids.filter(visible).flatMap((id) => (published.has(id) ? [[id, published.get(id)!]] : []))) },
+    async workouts(ids, limit) {
+      const ok = ids.filter(visible)
+      return [...rows.values()].filter((r) => ok.includes(r.userId) && r.kind === 'workout' && !r.deleted)
+        .map((r) => ({ userId: r.userId, workout: r.data as Workout })).sort((a, b) => b.workout.date.localeCompare(a.workout.date)).slice(0, limit)
+    },
+    async exercises(id) { return visible(id) ? [...rows.values()].filter((r) => r.userId === id && r.kind === 'exercise' && !r.deleted).map((r) => r.data as Exercise) : [] },
+    async setDisplayName(userId, name) { if (me() !== userId) throw new Error('row-level security'); const p = people.get(userId); if (p) p.displayName = name.trim() },
+  }
+  return { auth, remote, social, server: Object.assign(server, { setUser }) }
 }

@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
-import type { Change, Kind, RemoteRow } from '../domain/types'
+import type { Change, Exercise, Kind, RemoteRow, Workout } from '../domain/types'
+import type { PublicStats } from '../domain/public'
 import type { Remote } from '../sync/engine'
 
 // the publishable key is meant to ship in the app; access rules in the database do the protecting
@@ -19,6 +20,28 @@ export interface AuthApi {
   updatePassword(password: string): Promise<void>
   usernameAvailable(name: string): Promise<boolean>
 }
+
+export interface Person { id: string; username: string; displayName: string }
+export interface FriendLists { me: Person | null; friends: Person[]; incoming: Person[]; outgoing: Person[] }
+export interface FriendWorkout { userId: string; workout: Workout }
+export interface SocialApi {
+  publishStats(userId: string, s: PublicStats): Promise<void>
+  lists(userId: string): Promise<FriendLists>
+  /** Usernames starting with `text`, at most 10, never yourself. */
+  search(text: string, userId: string): Promise<Person[]>
+  request(username: string): Promise<'requested' | 'accepted' | 'not_found'>
+  accept(userId: string, from: string): Promise<void>
+  /** Decline, cancel or unfriend: the friendship goes whichever way round it was made. */
+  remove(userId: string, other: string): Promise<void>
+  stats(ids: string[]): Promise<Record<string, PublicStats>>
+  /** Newest first by workout date. */
+  workouts(ids: string[], limit: number): Promise<FriendWorkout[]>
+  exercises(id: string): Promise<Exercise[]>
+  setDisplayName(userId: string, name: string): Promise<void>
+}
+
+/** Usernames are a–z 0–9 _, and _ is a wildcard in a LIKE pattern, so it must be escaped. */
+export const prefixPattern = (text: string) => `${text.trim().toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 
 export const toRow = (c: Change, userId: string) =>
   ({ user_id: userId, kind: c.kind, id: c.id, data: c.data, updated_at: new Date(c.updatedAt).toISOString(), deleted: c.deleted })
@@ -44,7 +67,10 @@ function friendly(message: string): string {
 }
 const check = ({ error }: { error: { message: string } | null }) => { if (error) throw new Error(friendly(error.message)) }
 
-export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote } {
+const toPerson = (r: { id: string; username: string; display_name: string }): Person => ({ id: r.id, username: r.username, displayName: r.display_name })
+const STATS = 'user_id, level, xp, ranks, prs'
+
+export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote; social: SocialApi } {
   const home = () => location.origin + import.meta.env.BASE_URL
   const auth: AuthApi = {
     async current() { return toUser((await sb.auth.getSession()).data.session?.user) },
@@ -104,7 +130,72 @@ export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote
       return () => { closed = true; void sb.removeChannel(ch) }
     },
   }
-  return { auth, remote }
+  const people = async (ids: string[]) => {
+    if (!ids.length) return new Map<string, Person>()
+    const { data, error } = await sb.from('profiles').select('id, username, display_name').in('id', ids)
+    check({ error })
+    return new Map((data ?? []).map((r) => [r.id as string, toPerson(r)]))
+  }
+  const social: SocialApi = {
+    async publishStats(userId, st) {
+      check(await sb.from('public_stats').upsert({ user_id: userId, ...st, updated_at: new Date().toISOString() }))
+    },
+    async lists(userId) {
+      const { data, error } = await sb.from('friendships').select('requester, addressee, status')
+      check({ error })
+      const rows = (data ?? []) as { requester: string; addressee: string; status: string }[]
+      const other = (r: (typeof rows)[number]) => (r.requester === userId ? r.addressee : r.requester)
+      const who = await people([userId, ...rows.map(other)])
+      const pick = (keep: (r: (typeof rows)[number]) => boolean) => rows.filter(keep).flatMap((r) => who.get(other(r)) ?? [])
+      return {
+        me: who.get(userId) ?? null,
+        friends: pick((r) => r.status === 'accepted'),
+        incoming: pick((r) => r.status === 'pending' && r.addressee === userId),
+        outgoing: pick((r) => r.status === 'pending' && r.requester === userId),
+      }
+    },
+    async search(text, userId) {
+      if (!text.trim()) return []
+      const { data, error } = await sb.from('profiles').select('id, username, display_name')
+        .ilike('username', prefixPattern(text)).neq('id', userId).order('username').limit(10)
+      check({ error })
+      return (data ?? []).map(toPerson)
+    },
+    async request(username) {
+      const { data, error } = await sb.rpc('request_friend', { username })
+      check({ error })
+      return data as 'requested' | 'accepted' | 'not_found'
+    },
+    async accept(userId, from) {
+      check(await sb.from('friendships').update({ status: 'accepted' }).eq('requester', from).eq('addressee', userId))
+    },
+    async remove(userId, other) {
+      check(await sb.from('friendships').delete()
+        .or(`and(requester.eq.${userId},addressee.eq.${other}),and(requester.eq.${other},addressee.eq.${userId})`))
+    },
+    async stats(ids) {
+      if (!ids.length) return {}
+      const { data, error } = await sb.from('public_stats').select(STATS).in('user_id', ids)
+      check({ error })
+      return Object.fromEntries((data ?? []).map(({ user_id, ...st }) => [user_id as string, st as PublicStats]))
+    },
+    async workouts(ids, limit) {
+      if (!ids.length) return []
+      const { data, error } = await sb.from('records').select('user_id, data').eq('kind', 'workout').eq('deleted', false)
+        .in('user_id', ids).order('data->>date', { ascending: false }).limit(limit)
+      check({ error })
+      return (data ?? []).map((r) => ({ userId: r.user_id as string, workout: r.data as Workout }))
+    },
+    async exercises(id) {
+      const { data, error } = await sb.from('records').select('data').eq('kind', 'exercise').eq('deleted', false).eq('user_id', id)
+      check({ error })
+      return (data ?? []).map((r) => r.data as Exercise)
+    },
+    async setDisplayName(userId, name) {
+      check(await sb.from('profiles').update({ display_name: name.trim() }).eq('id', userId))
+    },
+  }
+  return { auth, remote, social }
 }
 
 export const cloud = createCloud(createClient(URL, KEY))
