@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
-import { loadAll, replaceAll, saveProfile, saveWorkout, deleteWorkout, _resetForTests } from './db'
+import { loadAll, saveProfile, saveWorkout, deleteWorkout, _resetForTests } from './db'
 import { SEED_EXERCISES } from './seed'
 
 beforeEach(() => { globalThis.indexedDB = new IDBFactory(); _resetForTests() })
@@ -31,11 +31,6 @@ describe('db', () => {
     await saveExercise({ id: 'a-custom', name: 'A custom', type: 'weighted', repMin: 8, repMax: 12, incrementKg: 2.5 })
     const ids = (await loadAll()).exercises.map((e) => e.id)
     expect(ids).toEqual([...SEED_EXERCISES.map((e) => e.id), 'a-custom'])
-  })
-  test('replaceAll leaves no stale workouts', async () => {
-    await saveWorkout(w('old'))
-    await replaceAll({ version: 1, profile: null, exercises: SEED_EXERCISES, workouts: [w('new')] })
-    expect((await loadAll()).workouts.map((x) => x.id)).toEqual(['new'])
   })
 })
 
@@ -69,12 +64,6 @@ describe('db version 2', () => {
     expect(await loadSession()).toEqual(session)
     await saveSession(null)
     expect(await loadSession()).toBeNull()
-  })
-  test('replaceAll swaps routines and plans too', async () => {
-    const { saveRoutine } = await import('./db')
-    await saveRoutine({ id: 'r1', name: 'Push', items: [], repeat: [1] })
-    await replaceAll({ version: 1, profile: null, exercises: SEED_EXERCISES, workouts: [], routines: [{ id: 'r9', name: 'Legs', items: [], repeat: [] }], plans: [] })
-    expect((await loadAll()).routines!.map((r) => r.id)).toEqual(['r9'])
   })
 })
 

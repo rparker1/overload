@@ -17,6 +17,9 @@ import { motion } from 'motion/react'
 import { Progress } from './screens/Progress'
 import { Rank } from './screens/Rank'
 import { Settings } from './screens/Settings'
+import { Auth } from './screens/Auth'
+import { WelcomeIntro } from './screens/WelcomeIntro'
+import { AuthProvider, INTRO_SEEN, useAuth } from './state/auth'
 
 const BLOBS: Record<Tab, { top: string; left: string; size: number; o: number }> = {
   home: { top: '8%', left: '15%', size: 260, o: 0.5 },
@@ -28,6 +31,10 @@ const BLOBS: Record<Tab, { top: string; left: string; size: number; o: number }>
 
 function Shell() {
   const { data, derived, session, actions } = useStore()
+  const { user, owner, wantSignIn, setOnApplied } = useAuth()
+  const showAuth = !user && (!owner || wantSignIn)
+  useEffect(() => setOnApplied(actions.reload), [actions, setOnApplied])
+  const [introSeen, setIntroSeen] = useState(() => localStorage.getItem(INTRO_SEEN) === '1')
   const [tab, setTab] = useState<Tab>('home')
   const [floats, setFloats] = useState<Float[]>([])
   const [banner, setBanner] = useState<Banner | null>(null)
@@ -53,7 +60,10 @@ function Shell() {
     <div className={`app${session && session.runningSince == null ? ' has-resume' : ''}`}>
       <div className="blob" style={{ top: b.top, left: b.left, width: b.size, height: b.size, opacity: b.o, transition: 'all .9s cubic-bezier(.16,1,.3,1)' }} />
       <div className="blob" style={{ bottom: '8%', right: '-20%', width: 180, height: 180, opacity: 0.22 }} />
-      {!data.profile ? <Welcome /> : session?.runningSince != null ? <WorkoutMode onXp={onXp} onFinish={setReview} /> : (
+      {showAuth ? (!data.profile && !introSeen
+        ? <WelcomeIntro onStart={() => { localStorage.setItem(INTRO_SEEN, '1'); setIntroSeen(true) }} />
+        : <Auth hasData={!!data.profile || data.workouts.length > 0} />)
+        : !data.profile ? <Welcome /> : session?.runningSince != null ? <WorkoutMode onXp={onXp} onFinish={setReview} /> : (
         <>
           <AnimatePresence mode="wait">
             {tab === 'home' && <Home key="home" go={setTab} />}
@@ -72,7 +82,7 @@ function Shell() {
           <Nav tab={tab} onChange={setTab} />
         </>
       )}
-      {data.profile && ( // above workout mode too, so ticking a set still celebrates
+      {!showAuth && data.profile && ( // above workout mode too, so ticking a set still celebrates
         <>
           <XpFloats floats={floats} />
           <PrBanner banner={banner} />
@@ -84,12 +94,22 @@ function Shell() {
   )
 }
 
+function Stored() {
+  const { user, sync } = useAuth()
+  // a fresh store per account, so nothing from the last person signed in lingers in memory
+  return (
+    <StoreProvider key={user?.id ?? 'signed-out'} fallback={<div className="app" />} onSaved={() => sync?.nudge()}>
+      <Shell />
+    </StoreProvider>
+  )
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <StoreProvider fallback={<div className="app" />}>
-        <Shell />
-      </StoreProvider>
+      <AuthProvider fallback={<div className="app" />}>
+        <Stored />
+      </AuthProvider>
     </MotionConfig>
   )
 }
