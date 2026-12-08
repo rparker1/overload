@@ -183,8 +183,8 @@ export async function queueEverything() {
   await tx.done
 }
 
-export const getSyncMeta = async (k: 'owner' | 'cursor'): Promise<string | null> => (await (await db()).get('sync', k)) ?? null
-export const setSyncMeta = async (k: 'owner' | 'cursor', v: string) => { await (await db()).put('sync', v, k) }
+export const getSyncMeta = async (k: 'owner' | 'cursor' | 'stats'): Promise<string | null> => (await (await db()).get('sync', k)) ?? null
+export const setSyncMeta = async (k: 'owner' | 'cursor' | 'stats', v: string) => { await (await db()).put('sync', v, k) }
 
 /** Signing in as someone else: nothing of the last account stays on the phone. */
 export async function clearAllLocal() {
