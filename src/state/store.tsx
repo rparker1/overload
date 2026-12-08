@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as db from '../data/db'
 import { importJson } from '../data/backup'
 import { dayNumber } from '../domain/predict'
@@ -43,13 +43,28 @@ type Store = {
     importBackup(text: string): Promise<AppData>
     applyBackup(d: AppData): Promise<void>
     markBackedUp(): Promise<void>
+    /** Re-read the phone's data, after records arrive from the account. */
+    reload(): Promise<void>
   }
 }
 
 const Ctx = createContext<Store | null>(null)
+
+/** Wraps the named actions so `after` runs once each has finished. */
+function withSaved<A extends Record<string, (...args: never[]) => Promise<unknown>>>(actions: A, names: (keyof A)[], after: () => void): A {
+  const out = { ...actions }
+  for (const n of names) {
+    const fn = actions[n]
+    out[n] = (async (...args: never[]) => { const r = await fn(...args); after(); return r }) as A[keyof A]
+  }
+  return out
+}
 const EMPTY: AppData = { version: 1, profile: null, exercises: [], workouts: [] }
 
-export function StoreProvider({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) {
+/** `onSaved` runs after every change written to the phone, so it can be sent to the account. */
+export function StoreProvider({ children, fallback, onSaved }: { children: ReactNode; fallback?: ReactNode; onSaved?: () => void }) {
+  const saved = useRef(onSaved)
+  saved.current = onSaved
   const [data, setData] = useState<AppData | null>(null)
   const [today, setToday] = useState(todayLocal)
   const [session, setSession] = useState<Session | null>(null)
@@ -66,7 +81,7 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
   const upsert = <T extends { id: string }>(list: T[], item: T) =>
     list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]
 
-  const actions = useMemo<Store['actions']>(() => ({
+  const actions = useMemo<Store['actions']>(() => withSaved({
     async saveRoutine(r) {
       await db.saveRoutine(r)
       setData((d) => d && { ...d, routines: upsert(d.routines ?? [], r) })
@@ -107,19 +122,19 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
     },
     async importBackup(text) { return importJson(text) },
     async applyBackup(next) {
-      await db.replaceAll(next)
-      setSession(null)
-      setData(next)
+      await db.mergeBackup(next)
+      setData(await db.loadAll())
     },
     async markBackedUp() {
       setData((d) => {
         if (!d?.profile) return d
         const profile = { ...d.profile, lastBackup: todayLocal() }
-        db.saveProfile(profile)
+        db.saveProfile(profile).then(() => saved.current?.())
         return { ...d, profile }
       })
     },
-  }), [])
+    async reload() { setData(await db.loadAll()) },
+  }, ['saveRoutine', 'deleteRoutine', 'savePlan', 'deletePlan', 'saveWorkout', 'deleteWorkout', 'saveProfile', 'saveExercise', 'applyBackup'], () => saved.current?.()), [])
 
   const value = useMemo(() => (data ? { data, today, derived, session, actions } : null), [data, today, derived, session, actions])
   if (!value) return <>{fallback}</>

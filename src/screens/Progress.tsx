@@ -3,19 +3,15 @@ import { useState } from 'react'
 import { IconActivity, IconCrown, IconHistory, IconX } from '@tabler/icons-react'
 import { useStore } from '../state/store'
 import { fitTrend, project } from '../domain/predict'
-import type { Exercise, WeightUnit } from '../domain/types'
-import { distUnit, fmtDistance, fmtPace, fromKg, fromMetres, unitOf } from '../domain/units'
+import type { Exercise } from '../domain/types'
+import { fmtDistance, fmtPace, fromMetres, unitOf } from '../domain/units'
 import { Glass } from '../ui/Glass'
 import { RollingNumber } from '../ui/RollingNumber'
 import { TrendChart } from '../ui/TrendChart'
 import { spring } from '../ui/motion'
-import { Screen, half } from './common'
+import { Screen, fmt, metricName, shortDate, unit } from './common'
 import { BodyProgress } from './Body'
 
-const unit = (ex: Exercise, u: WeightUnit) => (ex.type === 'distance' ? distUnit(u) : ex.type === 'timed' ? 's' : ex.type === 'bodyweight-reps' ? 'reps' : u)
-const metricName = (ex: Exercise) => (ex.type === 'distance' ? 'Longest distance' : ex.type === 'timed' ? 'Best hold' : ex.type === 'bodyweight-reps' ? 'Best set' : 'Estimated max')
-const fmt = (ex: Exercise, v: number, u: WeightUnit) =>
-  ex.type === 'distance' ? Math.round(fromMetres(v, u) * 100) / 100 : ex.type === 'weighted' ? half(fromKg(v, u)) : Math.round(v)
 const decimals = (ex: Exercise, v: number) => (ex.type === 'distance' ? 2 : ex.type === 'weighted' && v % 1 ? 1 : 0)
 
 export function Progress() {
@@ -55,7 +51,6 @@ export function Progress() {
     ? data.workouts.flatMap((w) => w.sets).filter((x) => x.exerciseId === ex.id && x.metres && x.seconds && fromMetres(x.metres, u) >= 1)
     : []
   const bestPace = paced.length ? paced.reduce((a, b) => (b.seconds! / b.metres! < a.seconds! / a.metres! ? b : a)) : null
-  const shortDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
   // removes only this exercise's sets; XP, PRs and levels are derived, so they recompute
   const removeSession = async (date: string) => {

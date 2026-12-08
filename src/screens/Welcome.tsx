@@ -10,6 +10,7 @@ import { UnitSwitch } from '../ui/UnitSwitch'
 import { HEIGHT_RANGE } from '../domain/body'
 import { TrackPicker } from '../ui/TrackPicker'
 import { WelcomeIntro } from './WelcomeIntro'
+import { INTRO_SEEN } from '../state/auth'
 import { DateWheel } from '../ui/DateWheel'
 
 type Step = 'intro' | 'sex' | 'dob' | 'bw' | 'track'
@@ -18,7 +19,8 @@ const STEPS = ORDER.length - 1
 
 export function Welcome() {
   const { actions } = useStore()
-  const [step, setStep] = useState<Step>('intro')
+  // the intro already played before sign-in
+  const [step, setStep] = useState<Step>(() => localStorage.getItem(INTRO_SEEN) === '1' ? 'sex' : 'intro')
   const [sex, setSex] = useState<Sex | null>(null)
   const [dob, setDob] = useState(`${new Date().getFullYear() - 30}-01-01`)
   const [bw, setBw] = useState('')
@@ -37,7 +39,7 @@ export function Welcome() {
     actions.saveProfile({ sex, dob, weeklyTarget: 3, bodyweights: [{ date: todayLocal(), kg: bwNum }], track, unit, ...(heightOk ? { heightCm: heightNum } : {}) })
   }
 
-  if (step === 'intro') return <WelcomeIntro onStart={() => setStep('sex')} />
+  if (step === 'intro') return <WelcomeIntro onStart={() => { localStorage.setItem(INTRO_SEEN, '1'); setStep('sex') }} />
 
   const n = ORDER.indexOf(step)
   return (

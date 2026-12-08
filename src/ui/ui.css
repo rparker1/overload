@@ -201,3 +201,24 @@
   .xp-floats { bottom: calc(env(safe-area-inset-bottom) + 96px + 100% - 100vh); }
   .levelup, .sheet-backdrop { bottom: calc(100% - 100vh); }
 }
+
+/* accounts */
+.auth { display: flex; flex-direction: column; gap: 14px; padding-top: max(48px, env(safe-area-inset-top)); }
+.auth-logo { display: flex; justify-content: center; margin-bottom: 4px; }
+.auth .h1 { text-align: center; }
+.auth-note { text-align: center; }
+.auth-tabs { display: flex; width: 100%; margin-bottom: 14px; }
+.auth-tabs button { flex: 1; padding: 8px 10px; font-size: 14px; }
+.auth-tabs button[aria-selected="true"] { background: var(--accent); color: #fff; }
+.auth form { display: flex; flex-direction: column; gap: 12px; }
+.auth form .btn-primary { margin-top: 4px; }
+.auth .link-btn { display: block; margin: 14px auto 0; font-size: 14px; color: var(--muted); }
+.auth-hint { font-size: 12px; color: var(--muted); }
+.auth-error { font-size: 13px; color: #ff8a70; padding: 0 4px; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px rgba(255,74,28,.8); flex: none; }
+.pill.danger { color: #ff8a70; }
+.btn-primary.danger { background: #c8321a; }
+.btn-primary:disabled { opacity: .45; box-shadow: none; }
+.sheet-title { font-size: 18px; font-weight: 400; margin-bottom: 8px; }
+.privacy { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.privacy b { color: var(--text); font-weight: 500; }

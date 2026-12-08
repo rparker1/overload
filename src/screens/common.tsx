@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { stagger } from '../ui/motion'
 import type { Exercise, WorkSet, WeightUnit } from '../domain/types'
-import { fmtDistance, fmtDuration, fmtPace, fmtWeight } from '../domain/units'
+import { distUnit, fmtDistance, fmtDuration, fmtPace, fmtWeight, fromKg, fromMetres } from '../domain/units'
 
 /** Screen wrapper: staggers its glass children in and rises as a whole on tab change. */
 export function Screen({ children }: { children: ReactNode }) {
@@ -17,6 +17,13 @@ export function Screen({ children }: { children: ReactNode }) {
 /** A stored kg weight in the user's unit. */
 export const kg = (v: number, u: WeightUnit = 'kg') => fmtWeight(v, u)
 export const half = (v: number) => Math.round(v * 2) / 2
+
+/** Per-exercise progress metric: its name, its unit, and a value in that unit. */
+export const metricName = (ex: Exercise) => (ex.type === 'distance' ? 'Longest distance' : ex.type === 'timed' ? 'Best hold' : ex.type === 'bodyweight-reps' ? 'Best set' : 'Estimated max')
+export const unit = (ex: Exercise, u: WeightUnit) => (ex.type === 'distance' ? distUnit(u) : ex.type === 'timed' ? 's' : ex.type === 'bodyweight-reps' ? 'reps' : u)
+export const fmt = (ex: Exercise, v: number, u: WeightUnit) =>
+  ex.type === 'distance' ? Math.round(fromMetres(v, u) * 100) / 100 : ex.type === 'weighted' ? half(fromKg(v, u)) : Math.round(v)
+export const shortDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
 export function greeting(d = new Date()) {
   const h = d.getHours()

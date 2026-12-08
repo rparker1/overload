@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import * as db from '../data/db'
@@ -60,6 +60,6 @@ test('Settings changes what is tracked', async () => {
   const chest = await screen.findByRole('button', { name: 'Chest' })
   expect(chest).toHaveAttribute('aria-pressed', 'false')
   await user.click(chest)
-  expect(chest).toHaveAttribute('aria-pressed', 'true')
+  await waitFor(() => expect(chest).toHaveAttribute('aria-pressed', 'true'))
   expect((await db.loadAll()).profile!.track).toEqual(['chest'])
 }, 15000)
