@@ -3,7 +3,7 @@ import * as db from '../data/db'
 import { importJson } from '../data/backup'
 import { dayNumber } from '../domain/predict'
 import { sessionMetric } from '../domain/strength'
-import type { AppData, Exercise, Plan, Profile, Routine, Session, Workout } from '../domain/types'
+import type { AppData, Exercise, Photo, Plan, Profile, Routine, Session, Workout } from '../domain/types'
 import { computeXp, isoWeekStart, levelFor, weeklyChallenges } from '../domain/xp'
 
 export const todayLocal = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in the phone's time zone
@@ -40,6 +40,9 @@ type Store = {
     deleteWorkout(id: string): Promise<void>
     saveProfile(p: Profile): Promise<void>
     saveExercise(e: Exercise): Promise<void>
+    /** Photos aren't held in `data`; the Photos card reads them itself. */
+    savePhoto(p: Photo, bytes: ArrayBuffer): Promise<void>
+    deletePhoto(id: string): Promise<void>
     importBackup(text: string): Promise<AppData>
     applyBackup(d: AppData): Promise<void>
     markBackedUp(): Promise<void>
@@ -124,6 +127,8 @@ export function StoreProvider({ children, fallback, onSaved }: { children: React
       await db.saveExercise(e)
       setData((d) => d && { ...d, exercises: upsert(d.exercises, e) })
     },
+    savePhoto: db.savePhoto,
+    deletePhoto: db.deletePhoto,
     async importBackup(text) { return importJson(text) },
     async applyBackup(next) {
       await db.mergeBackup(next)
@@ -138,7 +143,7 @@ export function StoreProvider({ children, fallback, onSaved }: { children: React
       })
     },
     async reload() { setData(await db.loadAll()) },
-  }, ['saveRoutine', 'deleteRoutine', 'savePlan', 'deletePlan', 'saveWorkout', 'deleteWorkout', 'saveProfile', 'saveExercise', 'applyBackup'], () => saved.current?.()), [])
+  }, ['saveRoutine', 'deleteRoutine', 'savePlan', 'deletePlan', 'saveWorkout', 'deleteWorkout', 'saveProfile', 'saveExercise', 'savePhoto', 'deletePhoto', 'applyBackup'], () => saved.current?.()), [])
 
   const value = useMemo(() => (data ? { data, today, derived, session, actions } : null), [data, today, derived, session, actions])
   if (!value) return <>{fallback}</>
