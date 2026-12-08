@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { IconBook2, IconCheck, IconHourglass, IconPlayerPlayFilled, IconPlus, IconSparkles, IconTrash, IconX } from '@tabler/icons-react'
+import { IconBook2, IconChartLine, IconCheck, IconHourglass, IconPlayerPlayFilled, IconPlus, IconSparkles, IconTrash, IconX } from '@tabler/icons-react'
 import { guideIdFor } from '../data/guides'
 import { elapsed, startSession, tickToWorkSet } from '../domain/schedule'
 import { bodyweightOn, sessionMetric } from '../domain/strength'
@@ -18,6 +18,7 @@ import { ExercisePicker } from '../ui/ExercisePicker'
 import { spring } from '../ui/motion'
 import '../ui/workout.css'
 import { clock, kg } from './common'
+import { ExerciseHistory } from './ExerciseHistory'
 
 import { Sheet } from '../ui/Sheet'
 export { Sheet }
@@ -32,6 +33,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
   const [menu, setMenu] = useState(false)
   const [adding, setAdding] = useState(false)
   const [guide, setGuide] = useState<Exercise | null>(null)
+  const [history, setHistory] = useState<Exercise | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [drafts, setDrafts] = useState<Record<string, string>>({}) // time fields while being typed, e.g. '25:'
   const onRender = useRef<() => void>(undefined)
@@ -186,6 +188,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
                       {[...new Set([...REST_CHOICES, restFor(ex)])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{v ? fmtDuration(v) : 'No rest'}</option>)}
                     </select>
                   </label>
+                  <button type="button" className="icon-btn" aria-label={`${ex.name} history`} onClick={() => setHistory(ex)}><IconChartLine size={16} /></button>
                   {guideIdFor(ex) && <button type="button" className="icon-btn" aria-label={`How to do ${ex.name}`} onClick={() => setGuide(ex)}><IconBook2 size={16} /></button>}
                   {!it.sets.some((x) => x.done) && <button type="button" className="icon-btn" aria-label={`Remove ${ex.name}`} onClick={() => removeExercise(i)}><IconTrash size={16} /></button>}
                 </div>
@@ -259,6 +262,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
           </Sheet>
         )}
         {adding && <ExercisePicker key="add" mode="single" onClose={() => setAdding(false)} onPick={([ex]) => addExercise(ex)} />}
+        {history && <ExerciseHistory key="history" ex={history} before={s.date} onClose={() => setHistory(null)} />}
         {guide && <GuideSheet key="guide" guideId={guideIdFor(guide)!} images={guide.images} onClose={() => setGuide(null)} />}
       </AnimatePresence>
     </motion.div>
