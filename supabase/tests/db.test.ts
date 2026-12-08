@@ -85,6 +85,10 @@ describe('accounts', () => {
 })
 
 describe('records', () => {
+  test('records are on the live-update channel', async () => {
+    const r = await db.query(`select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'records'`)
+    expect(r.rows).toHaveLength(1)
+  })
   test('owners can write and read their own records of every kind', async () => {
     await seedAll(A)
     expect(await visibleTo(A, A)).toEqual({ kinds: [...kinds].sort(), stats: 1, photos: 1 })

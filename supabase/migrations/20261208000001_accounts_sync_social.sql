@@ -159,3 +159,6 @@ create policy "owners replace their photos" on storage.objects for update to aut
   using (bucket_id = 'progress-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "owners delete their photos" on storage.objects for delete to authenticated
   using (bucket_id = 'progress-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- the phone listens for its own records changing on another device
+alter publication supabase_realtime add table public.records;

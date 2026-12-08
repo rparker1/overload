@@ -1,8 +1,9 @@
 import type { Change, RemoteRow } from '../domain/types'
 import type { Remote } from '../sync/engine'
+import type { AuthApi, AuthUser } from '../data/cloud'
 
 /** An in-memory account server with the same rules as the real one: an older edit never overwrites a newer one. */
-export function fakeCloud() {
+export function fakeCloud({ user = null as AuthUser | null } = {}) {
   const rows = new Map<string, RemoteRow & { userId: string }>()
   const subs = new Set<{ userId: string; cb: (rows: RemoteRow[]) => void }>()
   let tick = 0, writes = 0
@@ -31,5 +32,22 @@ export function fakeCloud() {
     async pull(userId, since) { down(); return server.rows(userId).filter((r) => !since || r.syncedAt > since) },
     subscribe(userId, cb) { const s = { userId, cb }; subs.add(s); return () => { subs.delete(s) } },
   }
-  return { remote, server }
+  const authSubs = new Set<(u: AuthUser | null) => void>()
+  const taken = new Set(['taken'])
+  const setUser = (u: AuthUser | null) => { user = u; authSubs.forEach((cb) => cb(u)) }
+  const auth: AuthApi = {
+    async current() { return user },
+    onChange(cb) { authSubs.add(cb); return () => { authSubs.delete(cb) } },
+    async signIn(email, password) {
+      down()
+      if (password === 'wrong-password') throw new Error('Wrong email or password')
+      setUser({ id: `id-${email}`, email, username: email.split('@')[0] })
+    },
+    async signUp(_email, _password, username) { down(); if (taken.has(username)) throw new Error('That username is taken'); taken.add(username); return 'confirm' },
+    async resetPassword() { down() },
+    async signOut() { setUser(null) },
+    async deleteAccount() { down(); for (const [k, r] of rows) if (r.userId === user?.id) rows.delete(k); setUser(null) },
+    async usernameAvailable(name) { return !taken.has(name) },
+  }
+  return { auth, remote, server: Object.assign(server, { setUser }) }
 }

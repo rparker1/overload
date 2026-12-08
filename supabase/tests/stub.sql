@@ -16,3 +16,4 @@ grant all on storage.objects to anon, authenticated;
 grant usage on schema public to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated;
+create publication supabase_realtime; -- Supabase creates this; the migration adds tables to it
