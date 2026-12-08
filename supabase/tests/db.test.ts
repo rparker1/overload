@@ -106,6 +106,16 @@ describe('records', () => {
     expect((await q(`select * from records where data ? 'hacked'`)).length).toBe(0)
     expect((await q(`select * from records`)).length).toBe(kinds.length)
   })
+  test('an older edit never overwrites a newer one on the server', async () => {
+    await as(A)
+    const up = (data: object, at: string) => q(`insert into records (user_id, kind, id, data, updated_at) values (auth.uid(), 'exercise', 'squat', $1, $2)
+      on conflict (user_id, kind, id) do update set data = excluded.data, updated_at = excluded.updated_at, deleted = excluded.deleted`, [data, at])
+    await up({ rest: 240 }, '2026-12-08T10:00:00Z')
+    await up({ rest: 180 }, '2026-12-01T10:00:00Z')
+    expect((await q<{ data: { rest: number } }>(`select data from records where id = 'squat'`))[0].data.rest).toBe(240)
+    await up({ rest: 90 }, '2026-12-09T10:00:00Z')
+    expect((await q<{ data: { rest: number } }>(`select data from records where id = 'squat'`))[0].data.rest).toBe(90)
+  })
   test('synced_at is set by the server on every insert and update', async () => {
     await as(A)
     await q(`insert into records (user_id, kind, id, data, updated_at, synced_at) values (auth.uid(), 'workout', 'w', '{}', now(), '2000-01-01')`)
