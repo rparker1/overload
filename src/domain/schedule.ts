@@ -29,13 +29,16 @@ export function firstSet(item: PlanItem, ex: Exercise, d: AppData, date: string)
   const sug = suggestNext(ex, history, unitOf(d.profile))
   const bw = ex.addBodyweight ? bodyweightOn(d.profile, date) : null
   const sugKg = sug?.kg != null ? Number(((bw ?? 0) + sug.kg).toFixed(6)) : bw
+  const kg = ex.type === 'weighted' ? item.kg ?? sugKg ?? null : null
+  const reps = item.reps ?? sug?.targetReps ?? sug?.targetSeconds ?? null
   return {
     id: newSetId(),
-    kg: ex.type === 'weighted' ? item.kg ?? sugKg ?? null : null,
-    reps: item.reps ?? sug?.targetReps ?? sug?.targetSeconds ?? null,
-    ...(ex.type === 'distance' ? { metres: item.metres ?? null } : {}),
+    kg,
+    reps,
+    ...(ex.type === 'distance' ? { metres: item.metres ?? sug?.metres ?? null } : {}),
     warmup: false,
     done: false,
+    ...(sug ? { aim: { kg, reps, note: sug.reason } } : {}),
   }
 }
 
