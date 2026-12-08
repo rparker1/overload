@@ -205,23 +205,6 @@ export async function mergeBackup(data: AppData) {
   await tx.done
 }
 
-/** Replace every record in one transaction, so a failure leaves the old data intact. */
-export async function replaceAll(data: AppData): Promise<void> {
-  const tx = (await db()).transaction(['profile', 'exercises', 'workouts', 'routines', 'plans', 'meta'], 'readwrite')
-  const [profile, exercises, workouts, routines, plans, meta] =
-    [tx.objectStore('profile'), tx.objectStore('exercises'), tx.objectStore('workouts'), tx.objectStore('routines'), tx.objectStore('plans'), tx.objectStore('meta')]
-  // the session points at sets of the old data, so an import ends it
-  await Promise.all([profile.clear(), exercises.clear(), workouts.clear(), routines.clear(), plans.clear(), meta.clear()])
-  await Promise.all([
-    data.profile ? profile.put(data.profile, 'me') : Promise.resolve(),
-    ...data.exercises.map((e) => exercises.put(e)),
-    ...data.workouts.map((w) => workouts.put(w)),
-    ...(data.routines ?? []).map((r) => routines.put(r)),
-    ...(data.plans ?? []).map((p) => plans.put(p)),
-  ])
-  await tx.done
-}
-
 export async function requestPersist(): Promise<boolean> {
   return (await navigator.storage?.persist?.()) ?? false
 }

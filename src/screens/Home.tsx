@@ -16,9 +16,11 @@ import { fromKg, unitOf } from '../domain/units'
 import { Screen, daysBetween, greeting } from './common'
 import { bestRank, headline, rankAll } from './rankings'
 import type { Tab } from '../ui/Nav'
+import { useAuth } from '../state/auth'
 
 export function Home({ go }: { go: (t: Tab) => void }) {
   const { data, today, derived } = useStore()
+  const { status } = useAuth()
   const { level, xp } = derived
   const week = isoWeekStart(today)
   const thisWeek = data.workouts.filter((w) => isoWeekStart(w.date) === week && w.sets.some((s) => s.done && !s.warmup))
@@ -39,7 +41,8 @@ export function Home({ go }: { go: (t: Tab) => void }) {
 
   return (
     <Screen>
-      <motion.div variants={fadeRise}><h1 className="h1">{greeting()}</h1></motion.div>
+      <motion.div variants={fadeRise} className="row" style={{ justifyContent: 'flex-start', gap: 10 }}><h1 className="h1">{greeting()}</h1>
+        {status.waiting > 0 && <span className="sync-dot" role="img" aria-label={`${status.waiting} ${status.waiting === 1 ? 'change' : 'changes'} waiting to sync`} />}</motion.div>
       <motion.div variants={fadeRise} className="hero">
         <Ring value={level.into / level.needed} size={168} stroke={7}>
           <div className="num hero-level"><RollingNumber value={level.level} /></div>

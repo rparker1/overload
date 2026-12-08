@@ -14,7 +14,9 @@ export interface AuthApi {
   signUp(email: string, password: string, username: string): Promise<'confirm' | 'signed-in'>
   resetPassword(email: string): Promise<void>
   signOut(): Promise<void>
+  /** Deletes the account and everything in it; the caller then signs out. */
   deleteAccount(): Promise<void>
+  updatePassword(password: string): Promise<void>
   usernameAvailable(name: string): Promise<boolean>
 }
 
@@ -58,7 +60,8 @@ export function createCloud(sb: SupabaseClient): { auth: AuthApi; remote: Remote
     },
     async resetPassword(email) { check(await sb.auth.resetPasswordForEmail(email, { redirectTo: home() })) },
     async signOut() { check(await sb.auth.signOut()) },
-    async deleteAccount() { check(await sb.rpc('delete_my_account')); await sb.auth.signOut() },
+    async deleteAccount() { check(await sb.rpc('delete_my_account')) },
+    async updatePassword(password) { check(await sb.auth.updateUser({ password })) },
     async usernameAvailable(name) {
       const { data, error } = await sb.rpc('username_available', { name })
       check({ error })

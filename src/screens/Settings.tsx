@@ -1,6 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { IconDownload, IconPlus, IconUpload, IconUser } from '@tabler/icons-react'
+import { IconCloud, IconDownload, IconPlus, IconUpload, IconUser } from '@tabler/icons-react'
+import { useAuth } from '../state/auth'
+import { Sheet } from '../ui/Sheet'
+import * as db from '../data/db'
+import type { SyncStatus } from '../sync/engine'
 import { todayLocal, useStore } from '../state/store'
 import { exportJson } from '../data/backup'
 import { ImportError } from '../data/backup'
@@ -66,7 +70,7 @@ export function Settings() {
     if (!f) return
     try {
       const next = await actions.importBackup(await f.text())
-      if (!confirm(`Replace everything on this phone with this backup (${next.workouts.length} workouts)? This can't be undone.`)) return
+      if (!confirm(`Restore this backup (${next.workouts.length} workouts)? It adds and updates; nothing on this phone is deleted.`)) return
       await actions.applyBackup(next)
       if (next.profile) { // otherwise Save profile would write the pre-import values back
         setSex(next.profile.sex); setDob(next.profile.dob); setTarget(String(next.profile.weeklyTarget))
@@ -88,6 +92,7 @@ export function Settings() {
     <Screen>
       <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}><h1 className="h1">Settings</h1></motion.div>
       {msg && <motion.div className="toast-inline" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{msg}</motion.div>}
+      <Account onMessage={setMsg} />
       <Glass>
         <div className="row" style={{ marginBottom: 10 }}>
           <div className="lb"><IconUser size={15} />Profile</div>
@@ -118,7 +123,7 @@ export function Settings() {
       </Glass>
       <Glass>
         <div className="lb" style={{ marginBottom: 6 }}>Backup</div>
-        <p className="empty">Your data lives only on this phone. Export a backup regularly.{p.lastBackup ? ` Last backup: ${new Date(p.lastBackup).toLocaleDateString('en-GB')}.` : ''}</p>
+        <p className="empty">Your data is saved to your account. A backup file is an extra copy you keep yourself.{p.lastBackup ? ` Last backup: ${new Date(p.lastBackup).toLocaleDateString('en-GB')}.` : ''}</p>
         <div className="two" style={{ marginTop: 10 }}>
           <motion.button type="button" className="pill glass" whileTap={{ scale: 0.95 }} onClick={exportBackup}><IconDownload size={16} />Export</motion.button>
           <motion.button type="button" className="pill glass" whileTap={{ scale: 0.95 }} onClick={() => file.current?.click()}><IconUpload size={16} />Import</motion.button>
@@ -142,5 +147,84 @@ export function Settings() {
         {creating && <CreateExercise key="create" onClose={() => setCreating(false)} onCreated={(ex) => { setCreating(false); setMsg(`${ex.name} added.`) }} />}
       </AnimatePresence>
     </Screen>
+  )
+}
+
+const plural = (n: number) => `${n} ${n === 1 ? 'change' : 'changes'}`
+function statusText({ state, waiting }: SyncStatus) {
+  if (state === 'synced') return 'Everything is saved to your account'
+  if (state === 'syncing') return 'Saving to your account…'
+  return `${state === 'offline' ? 'Offline' : 'Can\'t reach your account'}. ${plural(waiting)} waiting, sent when you're back online`
+}
+
+function Account({ onMessage }: { onMessage: (m: string) => void }) {
+  const { user, auth, sync, status, signOut, deleteAccount } = useAuth()
+  const [sheet, setSheet] = useState<'delete' | 'password' | 'privacy' | null>(null)
+  const [typed, setTyped] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  if (!user) return null
+  const close = () => { setSheet(null); setTyped(''); setPassword(''); setError(null) }
+
+  const leave = async () => {
+    if (!(await sync?.flush())) {
+      const n = (await db.pendingChanges()).length
+      if (n && !confirm(`${plural(n)} ${n === 1 ? "hasn't" : "haven't"} synced yet and will be lost. Sign out anyway?`)) return
+    }
+    try { await signOut() } catch (e) { onMessage(e instanceof Error ? e.message : 'Could not sign out. Try again') }
+  }
+  const remove = async () => {
+    try { await deleteAccount() } catch (e) { setError(e instanceof Error ? e.message : 'Could not delete the account. Try again') }
+  }
+  const changePassword = async () => {
+    if (password.length < 8) return setError('Use at least 8 characters for the password')
+    try { await auth.updatePassword(password); close(); onMessage('Password changed.') }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not change the password') }
+  }
+
+  return (
+    <Glass>
+      <div className="lb" style={{ marginBottom: 8 }}><IconCloud size={15} />Account</div>
+      <div className="list-row"><span>{user.email}</span><span className="lb">@{user.username}</span></div>
+      <p className="empty" style={{ margin: '8px 0 10px' }}>{statusText(status)}</p>
+      <div className="two">
+        <motion.button type="button" className="pill glass" whileTap={{ scale: 0.95 }} onClick={leave}>Sign out</motion.button>
+        <motion.button type="button" className="pill glass" whileTap={{ scale: 0.95 }} onClick={() => setSheet('password')}>Change password</motion.button>
+        <motion.button type="button" className="pill glass" whileTap={{ scale: 0.95 }} onClick={() => setSheet('privacy')}>Privacy</motion.button>
+        <motion.button type="button" className="pill glass danger" whileTap={{ scale: 0.95 }} onClick={() => setSheet('delete')}>Delete account</motion.button>
+      </div>
+      <AnimatePresence>
+        {sheet === 'delete' && (
+          <Sheet key="delete" label="Delete account" onClose={close}>
+            <h2 className="sheet-title">Delete account</h2>
+            <p className="empty">This deletes your account, every workout, record and photo in it, and the data on this phone. Friends will no longer see you. It can't be undone. Export a backup first if you want a copy.</p>
+            <div className="field" style={{ marginTop: 12 }}><label className="lb" htmlFor="del-typed">Type DELETE to confirm</label>
+              <input id="del-typed" autoCapitalize="characters" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
+            {error && <p role="alert" className="auth-error">{error}</p>}
+            <button type="button" className="btn-primary danger" style={{ marginTop: 12 }} disabled={typed !== 'DELETE'} onClick={remove}>Delete my account</button>
+          </Sheet>
+        )}
+        {sheet === 'password' && (
+          <Sheet key="password" label="Change password" onClose={close}>
+            <h2 className="sheet-title">Change password</h2>
+            <div className="field"><label className="lb" htmlFor="new-pass">New password</label>
+              <input id="new-pass" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+            {error && <p role="alert" className="auth-error">{error}</p>}
+            <button type="button" className="btn-primary" style={{ marginTop: 12 }} onClick={changePassword}>Save password</button>
+          </Sheet>
+        )}
+        {sheet === 'privacy' && (
+          <Sheet key="privacy" label="Privacy" onClose={close}>
+            <h2 className="sheet-title">Your data and who sees it</h2>
+            <div className="privacy">
+              <p><b>What's stored.</b> Your email, username, profile, workouts, routines, plans, exercises and, if you take them, progress photos. Everything is kept on this phone first and copied to your account.</p>
+              <p><b>Who sees what.</b> Accepted friends see your username, ranks, personal records (as weight added on top of your bodyweight for bodyweight lifts) and workouts. Nobody else sees them. Your bodyweight, body measurements and photos are only ever visible to you.</p>
+              <p><b>Where it lives.</b> Your account is hosted by Supabase. Data is protected by access rules in the database, so other people's apps can't read it.</p>
+              <p><b>Export or delete.</b> Export a backup file at any time under Backup. Delete account removes your account and everything in it.</p>
+            </div>
+          </Sheet>
+        )}
+      </AnimatePresence>
+    </Glass>
   )
 }

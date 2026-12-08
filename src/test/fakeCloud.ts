@@ -9,6 +9,7 @@ export function fakeCloud({ user = null as AuthUser | null } = {}) {
   let tick = 0, writes = 0
   const server = {
     offline: false,
+    reset() { rows.clear(); subs.clear(); server.offline = false },
     get writes() { return writes },
     rows: (userId: string) => [...rows.values()].filter((r) => r.userId === userId).map(({ userId: _u, ...r }) => r),
     row: (userId: string, kind: string, id: string) => server.rows(userId).find((r) => r.kind === kind && r.id === id),
@@ -45,8 +46,9 @@ export function fakeCloud({ user = null as AuthUser | null } = {}) {
     },
     async signUp(_email, _password, username) { down(); if (taken.has(username)) throw new Error('That username is taken'); taken.add(username); return 'confirm' },
     async resetPassword() { down() },
-    async signOut() { setUser(null) },
-    async deleteAccount() { down(); for (const [k, r] of rows) if (r.userId === user?.id) rows.delete(k); setUser(null) },
+    async signOut() { down(); setUser(null) },
+    async deleteAccount() { down(); for (const [k, r] of rows) if (r.userId === user?.id) rows.delete(k) },
+    async updatePassword() { down() },
     async usernameAvailable(name) { return !taken.has(name) },
   }
   return { auth, remote, server: Object.assign(server, { setUser }) }
