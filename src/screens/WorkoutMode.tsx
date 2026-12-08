@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { IconBook2, IconCheck, IconPlayerPlayFilled, IconPlus, IconTrash, IconX } from '@tabler/icons-react'
+import { IconBook2, IconCheck, IconHourglass, IconPlayerPlayFilled, IconPlus, IconSparkles, IconTrash, IconX } from '@tabler/icons-react'
 import { guideIdFor } from '../data/guides'
 import { elapsed, startSession, tickToWorkSet } from '../domain/schedule'
 import { bodyweightOn, sessionMetric } from '../domain/strength'
 import { distUnit, fmtDuration, fmtPace, fromMetres, inputWeight, parseDuration, toKg, toMetres, unitOf } from '../domain/units'
-import { pauseSession, pauseTimer, resumeTimer, startTimer, timerDone, timerSeconds } from '../domain/timer'
+import { addRest, pauseSession, pauseTimer, restLeft, resumeTimer, startRest, startTimer, timerDone, timerSeconds } from '../domain/timer'
+import { restFor } from '../domain/rest'
+import { nextAim } from '../domain/suggest'
 import { SetTimer, beep, primeAudio } from '../ui/SetTimer'
 import type { Exercise, Session, SessionSet, Workout } from '../domain/types'
 import { newId, useStore } from '../state/store'
@@ -21,6 +23,7 @@ import { Sheet } from '../ui/Sheet'
 export { Sheet }
 
 const numOrNull = (v: string) => (v === '' ? null : Number(v))
+const REST_CHOICES = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300]
 
 /** Full-screen focus mode for the workout in progress. Renders nothing unless a session is running. */
 export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string | null) => void; onFinish?: (date: string) => void }) {
@@ -33,6 +36,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
   const [drafts, setDrafts] = useState<Record<string, string>>({}) // time fields while being typed, e.g. '25:'
   const onRender = useRef<() => void>(undefined)
   const firing = useRef<string | null>(null) // the timer being logged, so it is only logged once
+  const resting = useRef<string | null>(null) // the rest that has beeped, so it only beeps once
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(id) }, [])
   useEffect(() => onRender.current?.())
   const timing = !!session?.timer && session.runningSince != null
@@ -82,7 +86,16 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
     // computeXp pays one PR per exercise per day, so only the first set past the old best reports it
     const pr = !ws.warmup && Number.isFinite(prior) && now != null && now > prior && before <= prior ? ex.name : null
     await actions.saveWorkout(next)
-    const n = mapSet(i, j, (x) => ({ ...x, done: true }), base)
+    let n = mapSet(i, j, (x) => ({ ...x, done: true }), base)
+    if (!ws.warmup) {
+      // live progression: sets still at their old aim (or blank) follow how this one went; ones the user edited stay
+      const aim = nextAim(ex, { kg: set.kg, reps: set.reps! }, u, bw)
+      const untouched = (x: SessionSet) => (x.aim ? x.kg === x.aim.kg && x.reps === x.aim.reps : x.reps == null)
+      if (aim) n = { ...n, items: n.items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.map((x, b) => (b > j && !x.done && !x.warmup && untouched(x) ? { ...x, kg: aim.kg ?? x.kg, reps: aim.reps, aim } : x)) })) }
+      const secs = restFor(ex)
+      resting.current = null
+      n = { ...n, rest: secs > 0 ? startRest(set.id, secs, Date.now()) : undefined }
+    }
     await save(n)
     if (!ws.warmup) onXp?.(w?.sets.some((x) => x.done && !x.warmup) ? 10 : 35, pr) // first working set of the day also earns the workout XP
     return n
@@ -111,7 +124,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
     const set = s.items[i].sets[j], ex = exOf(s.items[i].exerciseId)
     // only one timer runs: the one already going is logged first
     const base = s.timer && s.timer.setId !== set.id ? await stopTimer(timerSeconds(s.timer, Date.now())) : s
-    await save({ ...base, timer: startTimer(set.id, ex?.type === 'timed' && set.reps ? set.reps : null, Date.now()) })
+    await save({ ...base, rest: undefined, timer: startTimer(set.id, ex?.type === 'timed' && set.reps ? set.reps : null, Date.now()) })
   }
   /** Ends the timer: time sets are logged and ticked; distance sets get the time filled in and wait for the distance. Returns the session saved. */
   const stopTimer = async (secs: number): Promise<Session> => {
@@ -130,6 +143,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
   }
   onRender.current = () => {
     if (s.timer && timerDone(s.timer, Date.now()) && firing.current !== s.timer.setId) { firing.current = s.timer.setId; beep(); void stopTimer(s.timer.target!) }
+    else if (s.rest && restLeft(s.rest, Date.now()) === 0 && resting.current !== s.rest.setId) { resting.current = s.rest.setId; beep(); void save({ ...s, rest: undefined }) }
   }
   const finish = async () => { setMenu(false); await actions.saveSession(null); if (done) onFinish?.(s.date) }
   const remove = async () => {
@@ -167,11 +181,17 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
               <div className="row">
                 <h2 style={{ fontSize: 16, fontWeight: 500 }}>{ex.name}</h2>
                 <div className="row" style={{ gap: 4 }}>
+                  <label className="rest-pick"><IconHourglass size={14} aria-hidden />
+                    <select aria-label={`${ex.name} rest`} value={restFor(ex)} onChange={(e) => actions.saveExercise({ ...ex, restSeconds: Number(e.target.value) })}>
+                      {[...new Set([...REST_CHOICES, restFor(ex)])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{v ? fmtDuration(v) : 'No rest'}</option>)}
+                    </select>
+                  </label>
                   {guideIdFor(ex) && <button type="button" className="icon-btn" aria-label={`How to do ${ex.name}`} onClick={() => setGuide(ex)}><IconBook2 size={16} /></button>}
                   {!it.sets.some((x) => x.done) && <button type="button" className="icon-btn" aria-label={`Remove ${ex.name}`} onClick={() => removeExercise(i)}><IconTrash size={16} /></button>}
                 </div>
               </div>
               {ex.addBodyweight && bw != null && <div className="lb">Weight includes your {kg(bw, u)} bodyweight</div>}
+              {(() => { const note = it.sets.find((y) => !y.done && !y.warmup)?.aim?.note; return note ? <p key={note} className="aim-pill"><IconSparkles size={14} aria-hidden />{note}</p> : null /* key: the sheen replays when the suggestion changes */ })()}
               {timerHere && s.timer && <SetTimer t={s.timer} now={Date.now()} name={`${ex.name} set ${it.sets.indexOf(timerHere) + 1}`}
                 onPause={() => save({ ...s, timer: pauseTimer(s.timer!, Date.now()) })} onResume={() => save({ ...s, timer: resumeTimer(s.timer!, Date.now()) })}
                 onStop={() => stopTimer(timerSeconds(s.timer!, Date.now()))} />}
@@ -183,7 +203,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
               {it.sets.map((x, j) => {
                 const name = `${ex.name} set ${j + 1}`
                 return (
-                  <div key={x.id}>
+                  <div key={x.id} className="set-wrap">
                     <div className={`set-line${x.done ? ' done' : ''}${timed ? ' timed' : ''}`}>
                       <button type="button" className="set-num" aria-label={`Mark ${name} as warm-up`} aria-pressed={x.warmup} disabled={x.done}
                         onClick={() => save(mapSet(i, j, (y) => ({ ...y, warmup: !y.warmup })))}>{x.warmup ? 'W' : j + 1}</button>
@@ -218,6 +238,15 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
         })}
         <motion.button type="button" className="pill glass" whileTap={{ scale: 0.96 }} onClick={() => setAdding(true)}><IconPlus size={16} />Add an exercise</motion.button>
       </div>
+      {s.rest && (
+        <div className="rest-bar glass">
+          <div className="rest-fill" style={{ transform: `scaleX(${restLeft(s.rest, Date.now()) / s.rest.target})` }} />
+          <span className="lb">Rest</span>
+          <span className="num" role="timer" aria-label="Rest timer">{fmtDuration(restLeft(s.rest, Date.now()))}</span>
+          <button type="button" className="btn-plain" aria-label="Add 30 seconds" onClick={() => save({ ...s, rest: addRest(s.rest!, 30) })}>+30 s</button>
+          <button type="button" className="btn-plain" aria-label="Skip rest" onClick={() => save({ ...s, rest: undefined })}>Skip</button>
+        </div>
+      )}
       <AnimatePresence>
         {menu && (
           <Sheet key="menu" label="End workout?" onClose={() => setMenu(false)}>

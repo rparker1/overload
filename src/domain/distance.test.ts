@@ -23,8 +23,8 @@ test('longest distance is the session metric', () => {
   const w = wo('2026-12-01', [s('treadmill-run', 0, 0, { metres: 3000, seconds: 900 }), s('treadmill-run', 0, 0, { metres: 5000, seconds: 1600 })])
   expect(sessionMetric(w, run, null)).toBe(5000)
 })
-test('no suggestion for distance exercises', () => {
-  expect(suggestNext(run, [wo('2026-12-01', [s('treadmill-run', 0, 0, { metres: 5000, seconds: 1500 })])])).toBeNull()
+test('no weight suggestion for distance exercises', () => {
+  expect(suggestNext(run, [wo('2026-12-01', [s('treadmill-run', 0, 0, { metres: 5000, seconds: 1500 })])])?.kg).toBeNull()
 })
 test('a planned distance starts the set with that distance and no time', () => {
   const d = { ...app([]), exercises: [run] }

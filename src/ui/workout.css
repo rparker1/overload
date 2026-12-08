@@ -7,7 +7,7 @@
 .wm-body > * { flex-shrink: 0; }
 .set-head, .set-line { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 8px; align-items: center; }
 .set-head { font-size: 11px; color: var(--faint); padding: 10px 0 4px; text-align: center; }
-.set-line + .set-line { margin-top: 6px; }
+.set-wrap + .set-wrap { margin-top: 8px; } /* each row is wrapped, so space the wrappers */
 .set-line input { width: 100%; min-width: 0; text-align: center; background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); border-radius: 12px; padding: 9px 6px; font-size: 16px; outline: none; }
 .set-line input:focus { border-color: rgba(255,74,28,.6); }
 .set-line input:disabled { opacity: .55; }
@@ -88,3 +88,21 @@
 .set-timer-read .big { font-size: 46px; }
 .set-timer .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .set-timer .two > * { display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* rest and live suggestions */
+.aim-pill { position: relative; overflow: hidden; display: inline-flex; align-self: flex-start; width: fit-content; align-items: center; gap: 6px;
+  margin: 4px 0 8px; padding: 5px 12px 5px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; color: #fff;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  box-shadow: 0 0 14px rgba(255,74,28,.45), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.15); }
+.aim-pill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%);
+  transform: translateX(-120%); animation: aim-sheen 1.1s .2s ease-out forwards; }
+@keyframes aim-sheen { to { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .aim-pill::after { animation: none; } }
+.rest-pick { display: flex; align-items: center; gap: 3px; color: var(--muted); font-size: 12px; padding: 0 4px; }
+.rest-pick select { appearance: none; background: none; border: 0; color: inherit; font: inherit; font-family: var(--font-num); padding: 6px 2px; }
+.rest-bar { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 12px); margin: 0 16px 12px; display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px 10px 16px; border-radius: 18px; overflow: hidden; }
+.rest-bar .num { font-size: 22px; flex: 1; }
+.rest-bar .btn-plain { padding: 8px 12px; font-size: 13px; }
+.rest-fill { position: absolute; inset: auto 0 0 0; height: 3px; background: var(--accent); transform-origin: left; transition: transform 1s linear; }
+@media (prefers-reduced-motion: reduce) { .rest-fill { transition: none; } }

@@ -38,6 +38,8 @@ export interface Exercise {
   icon?: string
   /** Drawings in public/guides/ used instead of the guide's (start pose first) */
   images?: string[]
+  /** Rest after a working set, in seconds; unset = by kind of exercise */
+  restSeconds?: number
 }
 
 export interface WorkSet {
@@ -75,7 +77,9 @@ export interface Routine { id: string; name: string; items: PlanItem[]; repeat: 
 export interface Plan { date: string; name: string; items: PlanItem[]; routineId?: string }
 
 /** `kg` as shown (total for bodyweight lifts); `reps` holds seconds for timed and distance exercises. */
-export interface SessionSet { id: string; kg: number | null; reps: number | null; metres?: number | null; warmup: boolean; done: boolean }
+/** What a set was suggested at, so untouched sets can follow how the last one went. */
+export interface Aim { kg: number | null; reps: number | null; note: string }
+export interface SessionSet { id: string; kg: number | null; reps: number | null; metres?: number | null; warmup: boolean; done: boolean; aim?: Aim }
 /** A workout in progress. Open while `runningSince` is set; paused when it is null. */
 export interface Session {
   date: string
@@ -86,6 +90,9 @@ export interface Session {
   items: { exerciseId: string; sets: SessionSet[] }[]
   /** The set timer, if one is running. Same clock shape as the session's: banked ms plus a running stretch. */
   timer?: SetTimer
+  /** Rest countdown after a ticked set; same clock shape. */
+  rest?: Rest
 }
 /** `target` in seconds: counts down to it; null counts up. The first READY_MS are a get-ready and don't count. */
+export interface Rest { setId: string; target: number; elapsedMs: number; runningSince: number | null }
 export interface SetTimer { setId: string; target: number | null; elapsedMs: number; runningSince: number | null }

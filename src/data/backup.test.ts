@@ -14,6 +14,11 @@ const mutate = (f: (d: any) => void) => { const d = JSON.parse(exportJson(data))
 const reason = (text: string) => { try { importJson(text); return 'accepted' } catch (e) { return e instanceof ImportError ? e.message : 'wrong error type' } }
 
 describe('backup', () => {
+  test('a chosen rest time survives a backup, a damaged one is refused', () => {
+    expect(reason(mutate((d) => { d.exercises[0].restSeconds = 90 }))).toBe('accepted')
+    expect(reason(mutate((d) => { d.exercises[0].restSeconds = -30 }))).toMatch(/Exercise bench-press/)
+    expect(reason(mutate((d) => { d.exercises[0].restSeconds = '90' }))).toMatch(/Exercise bench-press/)
+  })
   test('round trip keeps everything', () => expect(importJson(exportJson(data))).toEqual(data))
   test('importJson rejects non-JSON', () => expect(reason('not json')).toMatch(/isn't an Overload backup/))
   test('importJson rejects another version', () => expect(reason(mutate((d) => { d.version = 2 }))).toMatch(/version/))
