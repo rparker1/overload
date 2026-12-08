@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { cloud, type AuthApi, type AuthUser } from '../data/cloud'
 import * as db from '../data/db'
 import { OwnerConflict, createSync, type SyncStatus } from '../sync/engine'
+import { drainPhotos } from '../sync/photos'
 
 type Sync = ReturnType<typeof createSync>
 type Auth = {
@@ -72,6 +73,16 @@ export function AuthProvider({ children, fallback }: { children: ReactNode; fall
     Promise.race([started, new Promise((r) => setTimeout(r, FIRST_PULL_WAIT_MS))]).finally(() => { if (live) setReadyFor(uid) })
     return () => { live = false; off(); void s.stop() }
   }, [uid])
+
+  // photo images need a session: send what's waiting on sign-in and on reconnect (saves send their own)
+  const signedIn = user?.id
+  useEffect(() => {
+    if (!signedIn) return
+    const go = () => { void drainPhotos(cloud.photos, signedIn) }
+    go()
+    window.addEventListener('online', go)
+    return () => window.removeEventListener('online', go)
+  }, [signedIn])
 
   const setOnApplied = useCallback((fn: () => void) => {
     applied.current = fn

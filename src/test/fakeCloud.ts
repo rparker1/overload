@@ -1,6 +1,6 @@
 import type { Change, Exercise, RemoteRow, Workout } from '../domain/types'
 import type { Remote } from '../sync/engine'
-import type { AuthApi, AuthUser, Person, SocialApi } from '../data/cloud'
+import type { AuthApi, AuthUser, Person, PhotoFiles, SocialApi } from '../data/cloud'
 import type { PublicStats } from '../domain/public'
 
 /** An in-memory account server with the same rules as the real one: an older edit never overwrites a newer one. */
@@ -12,13 +12,16 @@ export function fakeCloud({ user = null as AuthUser | null } = {}) {
   const people = new Map<string, Person>()
   let friendships: { requester: string; addressee: string; status: 'pending' | 'accepted' }[] = []
   const published = new Map<string, PublicStats>()
+  const files = new Map<string, ArrayBuffer>()
+  const path = (userId: string, id: string) => `${userId}/${id}.jpg`
   const server = {
     offline: false,
-    reset() { rows.clear(); subs.clear(); server.offline = false; gate = null; people.clear(); friendships = []; published.clear() },
+    reset() { rows.clear(); subs.clear(); server.offline = false; gate = null; people.clear(); friendships = []; published.clear(); files.clear() },
     addPerson(p: Person) { people.set(p.id, p) },
     befriend(requester: string, addressee: string, status: 'pending' | 'accepted' = 'accepted') { friendships.push({ requester, addressee, status }) },
     publish(id: string, st: PublicStats) { published.set(id, st) },
     stats: (id: string) => published.get(id),
+    file: (userId: string, id: string) => files.get(path(userId, id)),
     friendships: () => friendships,
     /** Hold every pull until the returned function is called. */
     hold() { let open = () => {}; gate = new Promise<void>((r) => { open = r }); return () => { gate = null; open() } },
@@ -60,7 +63,11 @@ export function fakeCloud({ user = null as AuthUser | null } = {}) {
     async signUp(_email, _password, username) { down(); if (taken.has(username)) throw new Error('That username is taken'); taken.add(username); return 'confirm' },
     async resetPassword() { down() },
     async signOut() { down(); setUser(null) },
-    async deleteAccount() { down(); for (const [k, r] of rows) if (r.userId === user?.id) rows.delete(k) },
+    async deleteAccount() {
+      down()
+      for (const [k, r] of rows) if (r.userId === user?.id) rows.delete(k)
+      for (const k of files.keys()) if (k.startsWith(`${user?.id}/`)) files.delete(k)
+    },
     async updatePassword() { down() },
     async usernameAvailable(name) { return !taken.has(name) },
   }
@@ -106,5 +113,12 @@ export function fakeCloud({ user = null as AuthUser | null } = {}) {
     async exercises(id) { return visible(id) ? [...rows.values()].filter((r) => r.userId === id && r.kind === 'exercise' && !r.deleted).map((r) => r.data as Exercise) : [] },
     async setDisplayName(userId, name) { if (me() !== userId) throw new Error('row-level security'); const p = people.get(userId); if (p) p.displayName = name.trim() },
   }
-  return { auth, remote, social, server: Object.assign(server, { setUser }) }
+  // like the bucket rules: only the owner, signed in, reaches {userId}/...
+  const owner = (userId: string) => { down(); if (user?.id !== userId) throw new Error('new row violates row-level security policy') }
+  const photos: PhotoFiles = {
+    async upload(userId, id, bytes) { owner(userId); files.set(path(userId, id), bytes.slice(0)) },
+    async download(userId, id) { owner(userId); const f = files.get(path(userId, id)); if (!f) throw new Error('Object not found'); return f.slice(0) },
+    async remove(userId, id) { owner(userId); files.delete(path(userId, id)) },
+  }
+  return { auth, remote, social, photos, server: Object.assign(server, { setUser }) }
 }
