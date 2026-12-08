@@ -20,6 +20,7 @@ import { Settings } from './screens/Settings'
 import { Auth } from './screens/Auth'
 import { WelcomeIntro } from './screens/WelcomeIntro'
 import { AuthProvider, INTRO_SEEN, useAuth } from './state/auth'
+import { usePublishStats } from './state/publish'
 
 const BLOBS: Record<Tab, { top: string; left: string; size: number; o: number }> = {
   home: { top: '8%', left: '15%', size: 260, o: 0.5 },
@@ -34,6 +35,7 @@ function Shell() {
   const { user, owner, wantSignIn, setOnApplied } = useAuth()
   const showAuth = !user && (!owner || wantSignIn)
   useEffect(() => setOnApplied(actions.reload), [actions, setOnApplied])
+  usePublishStats()
   const [introSeen, setIntroSeen] = useState(() => localStorage.getItem(INTRO_SEEN) === '1')
   const [tab, setTab] = useState<Tab>('home')
   const [floats, setFloats] = useState<Float[]>([])

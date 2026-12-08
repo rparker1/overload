@@ -68,7 +68,11 @@ export function StoreProvider({ children, fallback, onSaved }: { children: React
   const [data, setData] = useState<AppData | null>(null)
   const [today, setToday] = useState(todayLocal)
   const [session, setSession] = useState<Session | null>(null)
-  useEffect(() => { Promise.all([db.loadAll(), db.loadSession()]).then(([d, s]) => { setSession(s); setData(d) }) }, [])
+  useEffect(() => {
+    // older logs kept exact added weight on loaded lifts; round it before anything is shown or shared
+    db.roundLoadedSets().then(() => saved.current?.(), () => {})
+      .then(() => Promise.all([db.loadAll(), db.loadSession()])).then(([d, s]) => { setSession(s); setData(d) })
+  }, [])
   useEffect(() => {
     // iOS resumes a home-screen app without reloading, so "today" must be re-read on return and after midnight
     const tick = () => setToday(todayLocal())

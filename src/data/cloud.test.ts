@@ -57,3 +57,9 @@ test('pull pages through more than 1000 changed records, and push sends big uplo
   expect(upserts.every((n) => n <= 500)).toBe(true)
   expect(upserts.reduce((a, b) => a + b, 0)).toBe(2500)
 })
+
+test('a username search matches _ literally and ignores case and spaces', async () => {
+  const { prefixPattern } = await import('./cloud')
+  expect(prefixPattern(' Ross_P ')).toBe('ross\\_p%')
+  expect(prefixPattern('50%')).toBe('50\\%%')
+})

@@ -10,6 +10,8 @@ import { RollingNumber } from '../ui/RollingNumber'
 import { easeOutExpo, fadeRise } from '../ui/motion'
 import { Screen } from './common'
 import { headline, overall, rankAll } from './rankings'
+import { useState } from 'react'
+import { Friends } from './Friends'
 
 function TrophyIcon({ tier }: { tier: Trophy | null }) {
   return tier ? <IconTrophy size={16} className={`trophy ${tier}`} aria-label={`${tier} trophy`} /> : null
@@ -36,10 +38,18 @@ export function Rank() {
   const total = overall(ranked)
   const list = achievements(data, today, RANK_TABLES)
   const groups = [...new Set(list.map((a) => a.group))]
+  const [view, setView] = useState<'you' | 'friends'>('you')
 
   return (
     <Screen>
-      <motion.div variants={fadeRise}><h1 className="h1">Rank</h1></motion.div>
+      <motion.div variants={fadeRise} className="row"><h1 className="h1">Rank</h1>
+        <div role="group" aria-label="Rank view" className="unit-switch">
+          {(['you', 'friends'] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{v === 'you' ? 'You' : 'Friends'}</button>
+          ))}
+        </div>
+      </motion.div>
+      {view === 'friends' ? <Friends /> : <>
       <motion.div variants={fadeRise} className="rank-hero">
         <Ring value={total ? 1 - total.topPercent / 100 : 0} size={210} stroke={6}>
           {total ? (
@@ -94,6 +104,7 @@ export function Rank() {
           </Glass>
         ))}
       </section>
+      </>}
     </Screen>
   )
 }

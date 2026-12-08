@@ -156,3 +156,17 @@ test('an edit on a phone with a slow clock still stamps later than the copy it e
   await db.saveWorkout(w('a', '2026-12-05'))
   expect((await db.pendingChanges())[0].updatedAt).toBe(9001)
 })
+
+test('loaded-lift history is rounded to the plate step once, and only changed workouts are queued', async () => {
+  const { SEED_EXERCISES } = await import('./seed')
+  const pu = SEED_EXERCISES.find((e) => e.addBodyweight)!
+  await db.loadAll()
+  const set = (id: string, kg: number) => ({ id, exerciseId: pu.id, kg, reps: 8, done: true, warmup: false })
+  await db.saveWorkout({ id: 'odd', date: '2026-12-01', sets: [set('a', 12.7), { ...set('b', 101.3), exerciseId: 'squat' }] })
+  await db.saveWorkout({ id: 'even', date: '2026-12-02', sets: [set('c', 10)] })
+  await db.clearPending(await db.pendingChanges())
+  await db.roundLoadedSets()
+  const odd = (await db.loadAll()).workouts.find((w) => w.id === 'odd')!
+  expect(odd.sets.map((s) => s.kg)).toEqual([Math.round(12.7 / pu.incrementKg) * pu.incrementKg, 101.3])
+  expect((await db.pendingChanges()).map((c) => c.id)).toEqual(['odd'])
+})
