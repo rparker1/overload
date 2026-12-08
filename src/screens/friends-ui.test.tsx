@@ -141,3 +141,13 @@ test('Settings shows your public card and saves a new display name', async () =>
   expect(await within(card).findByText('Tess P')).toBeInTheDocument()
   expect((await fc.social.lists('test-user')).me?.displayName).toBe('Tess P')
 })
+
+test('a friend action that fails says so', async () => {
+  fc.server.befriend('amy', 'test-user', 'pending')
+  const user = userEvent.setup()
+  await openFriends(user)
+  const { vi } = await import('vitest')
+  vi.spyOn(fc.social, 'accept').mockRejectedValueOnce(new Error('new row violates row-level security policy'))
+  await user.click(await screen.findByRole('button', { name: 'Accept Amy' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent("That didn't go through. Try again.")
+})

@@ -23,6 +23,7 @@ export function Friends() {
   const [stats, setStats] = useState<Record<string, PublicStats>>({})
   const [recent, setRecent] = useState<FriendWorkout[]>([])
   const [failed, setFailed] = useState(false)
+  const [actionError, setActionError] = useState(false)
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<Person[]>([])
   const [sort, setSort] = useState('level')
@@ -45,7 +46,12 @@ export function Friends() {
     return () => clearTimeout(t)
   }, [query, user])
 
-  const act = (job: () => Promise<unknown>) => async () => { try { await job() } catch { setFailed(true) } await load() }
+  // kept apart from load failures: the reload after a failed action succeeds and would hide the error
+  const act = (job: () => Promise<unknown>) => async () => {
+    setActionError(false)
+    try { await job() } catch { setActionError(true) }
+    await load()
+  }
 
   const entries = useMemo<Entry[]>(() => {
     if (!lists) return []
@@ -76,6 +82,7 @@ export function Friends() {
   return (
     <>
       {failed && <p className="toast-inline">Can't reach friends right now. Check your connection.</p>}
+      {actionError && <p role="alert" className="auth-error">That didn't go through. Try again.</p>}
       <Glass>
         <div className="lb" style={{ marginBottom: 8 }}><IconUserPlus size={15} />Add friend</div>
         <div className="field search-field">
