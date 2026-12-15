@@ -19,6 +19,8 @@ function checkProfile(p: unknown): Profile | null {
   if (!p.bodyweights.every((b) => isObj(b) && isDate(b.date) && isNum(b.kg, 1)))
     throw new ImportError('A bodyweight entry in this backup is damaged.')
   if (p.lastBackup !== undefined && !isDate(p.lastBackup)) throw new ImportError('The profile in this backup is damaged.')
+  if (p.equipment !== undefined && !(Array.isArray(p.equipment) && p.equipment.every((k) => isStr(k) && k.length <= 100)))
+    throw new ImportError('The equipment list in this backup is damaged.')
   const keys = MEASURES.map((m) => m.key as string)
   if ((p.heightCm !== undefined && !(isNum(p.heightCm) && p.heightCm >= HEIGHT_RANGE.min && p.heightCm <= HEIGHT_RANGE.max))
     || (p.track !== undefined && !(Array.isArray(p.track) && p.track.every((k) => keys.includes(k as string))))

@@ -1,15 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { IconBook2, IconChartLine, IconCheck, IconHourglass, IconPlayerPlayFilled, IconPlus, IconSparkles, IconTrash, IconX } from '@tabler/icons-react'
 import { guideIdFor } from '../data/guides'
 import { elapsed, startSession, tickToWorkSet } from '../domain/schedule'
 import { bodyweightOn, sessionMetric } from '../domain/strength'
 import { distUnit, fmtDuration, fmtPace, fromMetres, inputWeight, parseDuration, toKg, toMetres, unitOf } from '../domain/units'
-import { addRest, pauseSession, pauseTimer, restLeft, resumeTimer, startRest, startTimer, timerDone, timerSeconds } from '../domain/timer'
+import { addRest, pauseSession, pauseTimer, restLeft, restOverMs, resumeTimer, startRest, startTimer, timerDone, timerOverMs, timerSeconds } from '../domain/timer'
 import { restFor } from '../domain/rest'
 import { nextAim } from '../domain/suggest'
 import { SetTimer, beep, primeAudio } from '../ui/SetTimer'
+import { FRESH_MS, TimeUp, buzz, type Flash } from '../ui/TimeUp'
 import type { Exercise, Session, SessionSet, Workout } from '../domain/types'
 import { newId, useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
@@ -39,6 +40,8 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
   const onRender = useRef<() => void>(undefined)
   const firing = useRef<string | null>(null) // the timer being logged, so it is only logged once
   const resting = useRef<string | null>(null) // the rest that has beeped, so it only beeps once
+  const [flash, setFlash] = useState<Flash | null>(null)
+  const clearFlash = useCallback(() => setFlash(null), [])
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(id) }, [])
   useEffect(() => onRender.current?.())
   const timing = !!session?.timer && session.runningSince != null
@@ -144,8 +147,19 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
     return toggle(i, j, ex, base)
   }
   onRender.current = () => {
-    if (s.timer && timerDone(s.timer, Date.now()) && firing.current !== s.timer.setId) { firing.current = s.timer.setId; beep(); void stopTimer(s.timer.target!) }
-    else if (s.rest && restLeft(s.rest, Date.now()) === 0 && resting.current !== s.rest.setId) { resting.current = s.rest.setId; beep(); void save({ ...s, rest: undefined }) }
+    const now = Date.now()
+    // flash only for a timer that ended just now, not one that ran out while the app was closed
+    const alert = (title: string, sub: string) => { beep(); buzz(); setFlash({ id: now, title, sub }) }
+    if (s.timer && timerDone(s.timer, now) && firing.current !== s.timer.setId) {
+      firing.current = s.timer.setId
+      const at = where(s.timer.setId)
+      if (timerOverMs(s.timer, now) < FRESH_MS) alert("Time's up", at ? `${exOf(s.items[at[0]].exerciseId)?.name ?? 'Set'} set ${at[1] + 1} done` : 'Set done')
+      void stopTimer(s.timer.target!)
+    } else if (s.rest && restLeft(s.rest, now) === 0 && resting.current !== s.rest.setId) {
+      resting.current = s.rest.setId
+      if (restOverMs(s.rest, now) < FRESH_MS) alert('Rest over', 'Next set')
+      void save({ ...s, rest: undefined })
+    }
   }
   const finish = async () => { setMenu(false); await actions.saveSession(null); if (done) onFinish?.(s.date) }
   const remove = async () => {
@@ -265,6 +279,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
         {history && <ExerciseHistory key="history" ex={history} before={s.date} onClose={() => setHistory(null)} />}
         {guide && <GuideSheet key="guide" guideId={guideIdFor(guide)!} images={guide.images} onClose={() => setGuide(null)} />}
       </AnimatePresence>
+      <TimeUp flash={flash} onDone={clearFlash} />
     </motion.div>
   )
 }

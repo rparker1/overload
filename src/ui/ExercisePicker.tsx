@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { IconCheck, IconPlus, IconSearch } from '@tabler/icons-react'
-import { BODY_GROUPS, EQUIPMENT_LABELS, allExercises, filterExercises, groupOf, type BodyGroup, type Listed } from '../data/catalogue'
+import { BODY_GROUPS, allExercises, equipmentLabel, filterExercises, groupOf, myEquipment, type BodyGroup, type Listed } from '../data/catalogue'
 import { loadGuides, type Guide } from '../data/guides'
 import type { Equipment, Exercise } from '../domain/types'
 import { useStore } from '../state/store'
@@ -9,7 +9,6 @@ import { CreateExercise } from './CreateExercise'
 import { ExerciseThumb } from './ExerciseThumb'
 import { Sheet } from './Sheet'
 
-const EQUIPMENT: Equipment[] = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'cardio-machine']
 const strip = ({ custom: _, ...ex }: Listed): Exercise => ex
 
 /**
@@ -60,7 +59,7 @@ export function ExercisePicker({ mode, exclude = [], onPick, onClose }:
         <input type="search" aria-label="Search exercises" placeholder="Search exercises" value={q} autoComplete="off" onChange={(e) => setQ(e.target.value)} />
       </label>
       {chips('Body part', BODY_GROUPS.map((g) => ({ key: g.key, label: g.label })), group, setGroup)}
-      {chips('Equipment', EQUIPMENT.map((k) => ({ key: k, label: EQUIPMENT_LABELS[k] })), equipment, setEquipment)}
+      {chips('Equipment', myEquipment(data.profile).map((k) => ({ key: k, label: equipmentLabel(k) })), equipment, setEquipment)}
       <div className="picker-list">
         {sections.map((s) => (
           <section key={s.label}>
@@ -73,7 +72,7 @@ export function ExercisePicker({ mode, exclude = [], onPick, onClose }:
                   {...(mode === 'multi' ? { 'aria-pressed': on } : {})} onClick={() => tap(e)}>
                   <ExerciseThumb ex={e} guides={guides} />
                   <span className="picker-name">{e.name}
-                    <span className="lb">{[groupOf(e.muscle)?.label, e.equipment && EQUIPMENT_LABELS[e.equipment], e.custom && 'Yours'].filter(Boolean).join(' · ')}</span>
+                    <span className="lb">{[groupOf(e.muscle)?.label, e.equipment && equipmentLabel(e.equipment), e.custom && 'Yours'].filter(Boolean).join(' · ')}</span>
                   </span>
                   {mode === 'multi' && <span className={on ? 'picker-tick on' : 'picker-tick'}>{on && <IconCheck size={15} />}</span>}
                 </button>

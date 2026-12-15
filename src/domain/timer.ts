@@ -8,6 +8,8 @@ export const startTimer = (setId: string, target: number | null, now: number): S
 export const timerSeconds = (t: SetTimer, now: number) => Math.floor(Math.max(0, total(t, now) - READY_MS) / 1000)
 export const timerDone = (t: SetTimer, now: number) => t.target != null && timerSeconds(t, now) >= t.target
 export const inGetReady = (t: SetTimer, now: number) => total(t, now) < READY_MS
+/** Ms since a target timer reached its target; negative before, -Infinity with no target. */
+export const timerOverMs = (t: SetTimer, now: number) => (t.target == null ? -Infinity : total(t, now) - READY_MS - t.target * 1000)
 export const readyLeft = (t: SetTimer, now: number) => Math.ceil((READY_MS - total(t, now)) / 1000)
 export const pauseTimer = <T extends SetTimer | Rest>(t: T, now: number): T => (t.runningSince == null ? t : { ...t, elapsedMs: total(t, now), runningSince: null })
 export const resumeTimer = <T extends SetTimer | Rest>(t: T, now: number): T => (t.runningSince != null ? t : { ...t, runningSince: now })
@@ -21,4 +23,6 @@ export const resumeSession = (s: Session, now: number): Session =>
 export const startRest = (setId: string, target: number, now: number): Rest => ({ setId, target, elapsedMs: 0, runningSince: now })
 /** Whole seconds of rest left, never below 0. */
 export const restLeft = (r: Rest, now: number) => Math.max(0, Math.ceil(r.target - total(r, now) / 1000))
+/** Ms since the rest ran out; negative before. */
+export const restOverMs = (r: Rest, now: number) => total(r, now) - r.target * 1000
 export const addRest = (r: Rest, secs: number): Rest => ({ ...r, target: r.target + secs })

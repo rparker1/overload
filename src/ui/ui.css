@@ -260,3 +260,10 @@
 .photo-missing { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; font-size: 11px; text-align: center; color: var(--muted); }
 .photo-full { position: relative; width: 100%; max-height: 62vh; border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.06); }
 .photo-full img { object-fit: contain; }
+.kit-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.kit-chip { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 13px; border-radius: 999px; font-size: 13px; background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); }
+.kit-chip button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--muted); }
+.kit-add { display: flex; gap: 8px; margin-top: 12px; }
+.kit-add input { flex: 1; min-width: 0; background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); border-radius: 14px; padding: 12px 14px; font-size: 16px; outline: none; }
+.kit-add input:focus { border-color: rgba(255,74,28,.6); }
+.kit-add .pill { flex: none; }

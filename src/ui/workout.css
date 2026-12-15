@@ -112,3 +112,7 @@
 .history-list .list-row { gap: 12px; padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.04); }
 .history-list .list-row > :last-child { text-align: right; }
 .history-date { color: var(--muted); white-space: nowrap; }
+.time-up { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; gap: 8px; text-align: center; padding: 24px;
+  background: radial-gradient(circle at 50% 45%, var(--accent-2), var(--accent) 70%); color: #fff; cursor: pointer; }
+.time-up-title { font-family: var(--font-num); font-size: 52px; line-height: 1; letter-spacing: -0.02em; }
+.time-up-sub { font-size: 17px; opacity: .9; }

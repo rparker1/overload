@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BODY_GROUPS, EQUIPMENT_LABELS, allExercises, type BodyGroup } from '../data/catalogue'
+import { BODY_GROUPS, allExercises, equipmentLabel, myEquipment, type BodyGroup } from '../data/catalogue'
 import { loadGuides, type Guide } from '../data/guides'
 import type { Equipment, Exercise, ExerciseType, Muscle } from '../domain/types'
 import { useStore } from '../state/store'
@@ -11,7 +11,6 @@ const TYPES: { type: ExerciseType; label: string; hint: string }[] = [
   { type: 'timed', label: 'Time', hint: 'Plank, sprints' },
   { type: 'distance', label: 'Distance and time', hint: 'Runs, rowing, bike' },
 ]
-const EQUIPMENT: Equipment[] = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'kettlebell', 'band', 'cardio-machine', 'none']
 /** A body-part group's main muscle, used when the user picks a group rather than a muscle. */
 const GROUP_MUSCLE: Record<BodyGroup, Muscle> = { chest: 'chest', back: 'back', shoulders: 'shoulders', arms: 'biceps', legs: 'quads', core: 'core', cardio: 'cardio' }
 
@@ -62,6 +61,8 @@ export function CreateExercise({ initialName = '', submitLabel = 'Create exercis
     onCreated(ex)
   }
   const group = BODY_GROUPS.find((g) => muscle && g.muscles.includes(muscle))?.key
+  // the user's list, plus 'No equipment', plus whatever a drawing filled in that they've since taken off the list
+  const kit = [...new Set<Equipment>([...myEquipment(data.profile), 'none', ...(equipment ? [equipment] : [])])]
 
   return (
     <Sheet label="Create exercise" onClose={onClose}>
@@ -85,9 +86,9 @@ export function CreateExercise({ initialName = '', submitLabel = 'Create exercis
       </div>
       <div className="lb" style={{ margin: '12px 0 6px' }}>Equipment</div>
       <div className="chips" role="group" aria-label="Equipment">
-        {EQUIPMENT.map((k) => (
+        {kit.map((k) => (
           <button key={k} type="button" className={equipment === k ? 'chip on' : 'chip'} aria-pressed={equipment === k}
-            onClick={() => setEquipment(equipment === k ? undefined : k)}>{EQUIPMENT_LABELS[k]}</button>
+            onClick={() => setEquipment(equipment === k ? undefined : k)}>{equipmentLabel(k)}</button>
         ))}
       </div>
       <div className="field" style={{ marginTop: 12 }}><label className="lb" htmlFor="cx-guide">Find a drawing</label>

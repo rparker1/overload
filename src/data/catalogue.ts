@@ -1,4 +1,4 @@
-import type { Equipment, Exercise, Muscle } from '../domain/types'
+import type { BuiltInEquipment, Equipment, Exercise, Muscle, Profile } from '../domain/types'
 
 // Chosen from StrengthLog's 2025 usage data (see docs/sources.md) plus core, bodyweight and cardio staples.
 type Tags = { muscle: Muscle; equipment: Equipment; guideId?: string; icon?: string }
@@ -121,10 +121,27 @@ export const BODY_GROUPS: { key: BodyGroup; label: string; muscles: Muscle[] }[]
 ]
 export const groupOf = (m?: Muscle) => BODY_GROUPS.find((g) => m && g.muscles.includes(m))
 
-export const EQUIPMENT_LABELS: Record<Equipment, string> = {
+export const EQUIPMENT_LABELS: Record<BuiltInEquipment, string> = {
   barbell: 'Barbell', dumbbell: 'Dumbbell', machine: 'Machine', cable: 'Cable', bodyweight: 'Bodyweight',
   kettlebell: 'Kettlebell', band: 'Band', 'cardio-machine': 'Cardio machine', none: 'No equipment',
 }
+/** What the equipment list holds until the user changes it. 'No equipment' is always offered when creating, so it isn't listed. */
+export const DEFAULT_EQUIPMENT: Equipment[] = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'kettlebell', 'band', 'cardio-machine']
+export const EQUIPMENT_NAME_MAX = 30
+/** Built-in keys get their label; anything else is a name the user typed. */
+export const equipmentLabel = (k: Equipment) => (EQUIPMENT_LABELS as Record<string, string>)[k] ?? k
+export const myEquipment = (p: Profile | null | undefined): Equipment[] => p?.equipment ?? DEFAULT_EQUIPMENT
+
+/** Adds by name. Typing a built-in's label ('barbell') brings back the built-in key. Returns null if blank, too long or already listed. */
+export function addEquipment(list: Equipment[], name: string): Equipment[] | null {
+  const n = name.trim().replace(/\s+/g, ' ')
+  if (!n || n.length > EQUIPMENT_NAME_MAX) return null
+  const same = (k: Equipment) => equipmentLabel(k).toLowerCase() === n.toLowerCase() || k.toLowerCase() === n.toLowerCase()
+  if (list.some(same) || same('none')) return null
+  const built = (Object.keys(EQUIPMENT_LABELS) as BuiltInEquipment[]).find(same)
+  return [...list, built ?? n]
+}
+export const removeEquipment = (list: Equipment[], k: Equipment) => list.filter((x) => x !== k)
 
 export type Listed = Exercise & { custom: boolean }
 

@@ -13,6 +13,8 @@ export interface Profile {
   lastBackup?: string
   /** Display unit for weights; kg when unset. */
   unit?: WeightUnit
+  /** The user's equipment list: built-in keys and names they added. Unset = DEFAULT_EQUIPMENT. */
+  equipment?: Equipment[]
 }
 
 export type MeasureKey = 'waist' | 'chest' | 'arms' | 'thighs' | 'hips' | 'bodyFat'
@@ -20,7 +22,9 @@ export type TrackKey = MeasureKey | 'bmi'
 
 export type ExerciseType = 'weighted' | 'bodyweight-reps' | 'timed' | 'distance'
 export type Muscle = 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'quads' | 'hamstrings' | 'glutes' | 'calves' | 'core' | 'full-body' | 'cardio'
-export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'cardio-machine' | 'none'
+export type BuiltInEquipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'cardio-machine' | 'none'
+/** A built-in kind, or the name of one the user added (e.g. 'Smith machine'). */
+export type Equipment = BuiltInEquipment | (string & {})
 
 export interface Exercise {
   id: string
