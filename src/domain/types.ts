@@ -62,6 +62,11 @@ export interface Workout {
   id: string
   date: string // YYYY-MM-DD
   sets: WorkSet[]
+  /** Set on Finish (ms since epoch); unset on workouts logged before times were kept. Two sessions in a day: first start, last finish. */
+  startedAt?: number
+  finishedAt?: number
+  /** Time spent working out, pauses left out; summed over the day's sessions. */
+  activeMs?: number
 }
 
 export interface AppData {

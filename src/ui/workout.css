@@ -121,3 +121,8 @@
 .time-up-sub { font-size: 17px; opacity: .9; }
 .change-list { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; gap: 6px; font-size: 14px; }
 .change-list li { padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid var(--glass-border); }
+.wk-times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0 0 10px; }
+.wk-times div { min-width: 0; }
+.wk-times dd { margin: 2px 0 0; font-size: 15px; }
+.wk-times dd.num { font-size: 16px; }
+.session-time { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; }

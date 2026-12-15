@@ -167,7 +167,17 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
       void save({ ...s, rest: undefined })
     }
   }
-  const end = async () => { setOffer(null); await actions.saveSession(null); if (done) onFinish?.(s.date) }
+  const end = async () => {
+    setOffer(null)
+    const w = dayWorkout()
+    if (w && done) {
+      // a second session the same day widens the span and adds its time
+      const now = Date.now()
+      await actions.saveWorkout({ ...w, startedAt: Math.min(w.startedAt ?? s.startedAt, s.startedAt), finishedAt: Math.max(w.finishedAt ?? now, now), activeMs: (w.activeMs ?? 0) + elapsed(s, now) })
+    }
+    await actions.saveSession(null)
+    if (done) onFinish?.(s.date)
+  }
   /** Before ending, offers to save the workout as a routine, or to update the routine it came from if it went differently. */
   const finish = async () => {
     setMenu(false)

@@ -9,7 +9,7 @@ import { Glass } from '../ui/Glass'
 import { RollingNumber } from '../ui/RollingNumber'
 import { TrendChart } from '../ui/TrendChart'
 import { spring } from '../ui/motion'
-import { Screen, fmt, metricName, shortDate, unit } from './common'
+import { Screen, fmt, metricName, shortDate, unit, workoutTimes } from './common'
 import { BodyProgress } from './Body'
 
 const decimals = (ex: Exercise, v: number) => (ex.type === 'distance' ? 2 : ex.type === 'weighted' && v % 1 ? 1 : 0)
@@ -105,7 +105,11 @@ export function Progress() {
         <div className="lb" style={{ marginBottom: 6 }}><IconHistory size={15} />Sessions</div>
         {[...pts].reverse().map((p) => (
           <div key={p.date} className="list-row">
-            <span>{shortDate(p.date)}</span>
+            <span>{shortDate(p.date)}{(() => {
+              const w = data.workouts.find((x) => x.date === p.date)
+              const t = w && workoutTimes(w)
+              return t?.started ? <span className="session-time">{t.started}–{t.finished} · {t.taken}</span> : null
+            })()}</span>
             <span className="row" style={{ gap: 8 }}><span className="num">{fmt(ex, p.value, u)} {unit(ex, u)}</span>
               <button type="button" className="icon-btn" aria-label={`Delete ${ex.name} on ${shortDate(p.date)}`} onClick={() => removeSession(p.date)}><IconX size={16} /></button></span>
           </div>

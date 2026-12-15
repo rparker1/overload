@@ -51,7 +51,8 @@ function checkSet(s: unknown, ids: Set<string>): WorkSet {
 }
 
 function checkWorkout(w: unknown, ids: Set<string>): Workout {
-  if (!isObj(w) || !isStr(w.id) || !isDate(w.date) || !Array.isArray(w.sets))
+  if (!isObj(w) || !isStr(w.id) || !isDate(w.date) || !Array.isArray(w.sets)
+    || (['startedAt', 'finishedAt', 'activeMs'] as const).some((k) => w[k] !== undefined && !isNum(w[k])))
     throw new ImportError(`Workout ${isObj(w) ? String(w.id) : '?'} in this backup is damaged.`)
   w.sets.forEach((s) => checkSet(s, ids))
   return w as unknown as Workout

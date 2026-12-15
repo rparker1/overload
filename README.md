@@ -48,6 +48,8 @@ The Workout tab shows today's plan (its muscles and exercise count) with a Start
 
 Start puts the app into workout mode: a timer, your exercises and sets to tick off. Empty weights and reps are filled from the app's suggestion. The X top right finishes, pauses or deletes the workout. A paused workout shows a Resume bar above the menu and survives closing the app.
 
+Finishing records when the workout started and finished and the time taken (pauses left out). They show with the date when you tap a trained day on the Workout tab, on the end-of-workout screen, and under each date in Progress → Sessions. Workouts logged before this have the date only.
+
 On Finish, a workout not started from a routine offers to save it as one (the exercises you did, with weight and reps left open for the suggestions). A routine workout offers to update the routine if you added or removed exercises, added sets or marked sets as warm-ups, or beat a weight, rep count, time or distance the routine pins. Skipped sets don't count as a change. Close the prompt to go back to the workout.
 
 When a set timer or rest runs out, the screen flashes as well as beeping (an iPhone on silent mutes the beep). Tap the flash to close it.

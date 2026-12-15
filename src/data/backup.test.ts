@@ -55,6 +55,12 @@ describe('backup', () => {
   })
   test('importJson rejects negative metres', () =>
     expect(reason(mutate((d) => { d.workouts[0].sets[0].metres = -1 }))).toMatch(/set s1/i))
+  test('round trip keeps workout times', () => {
+    const d: AppData = { ...data, workouts: data.workouts.map((w) => ({ ...w, startedAt: 1765800000000, finishedAt: 1765804000000, activeMs: 3600000 })) }
+    expect(importJson(exportJson(d))).toEqual(d)
+  })
+  test('importJson rejects a damaged workout time', () =>
+    expect(reason(mutate((d) => { d.workouts[0].startedAt = 'six'; }))).toMatch(/workout w1/i))
   test('round trip keeps the equipment list', () => {
     const d: AppData = { ...data, profile: { ...data.profile!, equipment: ['barbell', 'Smith machine'] } }
     expect(importJson(exportJson(d))).toEqual(d)

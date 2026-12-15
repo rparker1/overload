@@ -11,7 +11,7 @@ import { useSparks } from '../ui/LevelUp'
 import { Ring } from '../ui/Ring'
 import { easeOutExpo, spring } from '../ui/motion'
 import '../ui/workout.css'
-import { kg } from './common'
+import { WorkoutTimes, kg } from './common'
 
 const metric = (ex: Exercise, v: number, u: WeightUnit) =>
   ex.type === 'distance' ? `${fmtDistance(v, u)} longest distance` : ex.type === 'bodyweight-reps' ? `${v} reps` : ex.type === 'timed' ? `${v} s` : `${Math.round(fromKg(v, u))} ${u} est. max`
@@ -50,6 +50,7 @@ export function WorkoutReview({ date, onClose }: { date: string; onClose: () => 
   const { data } = useStore()
   const u = unitOf(data.profile)
   const [r] = useState(() => workoutReview(data, date)) // frozen at finish so later edits don't reshuffle it
+  const [w] = useState(() => data.workouts.find((x) => x.date === date))
   const [party, setParty] = useState(r.broken.length > 0)
   const nothing = !r.prs.length && !r.broken.length && !r.nearly.length
   return createPortal(
@@ -63,6 +64,7 @@ export function WorkoutReview({ date, onClose }: { date: string; onClose: () => 
           </div>
         </header>
         <div className="wm-body">
+          {w && <Glass><WorkoutTimes w={w} /></Glass>}
           {r.prs.length > 0 && (
             <section aria-label="Personal bests">
               <div className="lb" style={{ marginBottom: 8 }}>Personal bests</div>

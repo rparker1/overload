@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { stagger } from '../ui/motion'
-import type { Exercise, WorkSet, WeightUnit } from '../domain/types'
+import type { Exercise, WorkSet, WeightUnit, Workout } from '../domain/types'
 import { distUnit, fmtDistance, fmtDuration, fmtPace, fmtWeight, fromKg, fromMetres } from '../domain/units'
 
 /** Screen wrapper: staggers its glass children in and rises as a whole on tab change. */
@@ -46,4 +46,31 @@ export const clock = (ms: number) => {
   const [h, m, s] = [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60]
   const p = (n: number) => String(n).padStart(2, '0')
   return h ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`
+}
+
+const hhmm = (t: number) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+/** "1 h 08 min", "45 min", "under 1 min". */
+export const fmtTaken = (ms: number) => {
+  const m = Math.round(ms / 60_000)
+  return m < 1 ? 'under 1 min' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`
+}
+/** A workout's date, start and finish times and time taken, for history. Times are null on workouts from before they were kept. */
+export function workoutTimes(w: Pick<Workout, 'date' | 'startedAt' | 'finishedAt' | 'activeMs'>) {
+  return {
+    date: new Date(w.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+    started: w.startedAt != null ? hhmm(w.startedAt) : null,
+    finished: w.finishedAt != null ? hhmm(w.finishedAt) : null,
+    taken: w.activeMs != null ? fmtTaken(w.activeMs) : null,
+  }
+}
+
+/** Date, started, finished and time taken as a small grid; times show a dash on older workouts. */
+export function WorkoutTimes({ w }: { w: Pick<Workout, 'date' | 'startedAt' | 'finishedAt' | 'activeMs'> }) {
+  const t = workoutTimes(w)
+  const cells: [string, string | null][] = [['Date', t.date], ['Time taken', t.taken], ['Started', t.started], ['Finished', t.finished]]
+  return (
+    <dl className="wk-times" aria-label="Workout times">
+      {cells.map(([k, v]) => <div key={k}><dt className="lb">{k}</dt><dd className={k === 'Date' ? undefined : 'num'}>{v ?? '–'}</dd></div>)}
+    </dl>
+  )
 }

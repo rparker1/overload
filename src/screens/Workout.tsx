@@ -13,7 +13,7 @@ import { newId, useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
 import { spring } from '../ui/motion'
 import '../ui/workout.css'
-import { Screen, clock, kg, setLabel } from './common'
+import { Screen, WorkoutTimes, clock, kg, setLabel } from './common'
 import { Sheet } from './WorkoutMode'
 import { ExercisePicker } from '../ui/ExercisePicker'
 
@@ -153,8 +153,9 @@ function DayPanel({ date, adding, setAdding, onStart, onEdit }: {
 
   return (
     <div style={{ paddingTop: 12 }}>
-      {doneEx.length > 0 && (
+      {doneEx.length > 0 && w && (
         <>
+          <WorkoutTimes w={w} />
           <div className="lb">Done</div>
           {doneEx.map(({ ex, n }) => <div key={ex.id} className="plan-line"><span>{ex.name}</span><span className="lb">{plural(n, 'set')}</span></div>)}
         </>
