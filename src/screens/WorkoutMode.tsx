@@ -1,15 +1,18 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { IconBook2, IconChartLine, IconCheck, IconHourglass, IconPlayerPlayFilled, IconPlus, IconSparkles, IconTrash, IconX } from '@tabler/icons-react'
 import { guideIdFor } from '../data/guides'
 import { elapsed, startSession, tickToWorkSet } from '../domain/schedule'
 import { bodyweightOn, sessionMetric } from '../domain/strength'
 import { distUnit, fmtDuration, fmtPace, fromMetres, inputWeight, parseDuration, toKg, toMetres, unitOf } from '../domain/units'
-import { addRest, pauseSession, pauseTimer, restLeft, resumeTimer, startRest, startTimer, timerDone, timerSeconds } from '../domain/timer'
+import { addRest, pauseSession, pauseTimer, restLeft, restOverMs, resumeTimer, startRest, startTimer, timerDone, timerOverMs, timerSeconds } from '../domain/timer'
 import { restFor } from '../domain/rest'
 import { nextAim } from '../domain/suggest'
+import { routineDiff, routineItems } from '../domain/routine-sync'
+import { RoutineOffer, type Offer } from './RoutineOffer'
 import { SetTimer, beep, primeAudio } from '../ui/SetTimer'
+import { FRESH_MS, TimeUp, buzz, type Flash } from '../ui/TimeUp'
 import type { Exercise, Session, SessionSet, Workout } from '../domain/types'
 import { newId, useStore } from '../state/store'
 import { Glass } from '../ui/Glass'
@@ -31,6 +34,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
   const { data, session, actions } = useStore()
   const [, tick] = useState(0)
   const [menu, setMenu] = useState(false)
+  const [offer, setOffer] = useState<Offer | null>(null)
   const [adding, setAdding] = useState(false)
   const [guide, setGuide] = useState<Exercise | null>(null)
   const [history, setHistory] = useState<Exercise | null>(null)
@@ -39,6 +43,8 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
   const onRender = useRef<() => void>(undefined)
   const firing = useRef<string | null>(null) // the timer being logged, so it is only logged once
   const resting = useRef<string | null>(null) // the rest that has beeped, so it only beeps once
+  const [flash, setFlash] = useState<Flash | null>(null)
+  const clearFlash = useCallback(() => setFlash(null), [])
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(id) }, [])
   useEffect(() => onRender.current?.())
   const timing = !!session?.timer && session.runningSince != null
@@ -91,7 +97,10 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
     let n = mapSet(i, j, (x) => ({ ...x, done: true }), base)
     if (!ws.warmup) {
       // live progression: sets still at their old aim (or blank) follow how this one went; ones the user edited stay
-      const aim = nextAim(ex, { kg: set.kg, reps: set.reps! }, u, bw)
+      const live = nextAim(ex, { kg: set.kg, reps: set.reps! }, u, bw)
+      // "Same again" reads as "same as last time", so on an exercise's first outing the next sets are filled in quietly
+      const firstTime = !history.some((h) => h.sets.some((x) => x.exerciseId === ex.id && x.done && !x.warmup))
+      const aim = live && firstTime && live.note === 'Same again' ? { ...live, note: '' } : live
       const untouched = (x: SessionSet) => (x.aim ? x.kg === x.aim.kg && x.reps === x.aim.reps : x.reps == null)
       if (aim) n = { ...n, items: n.items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.map((x, b) => (b > j && !x.done && !x.warmup && untouched(x) ? { ...x, kg: aim.kg ?? x.kg, reps: aim.reps, aim } : x)) })) }
       const secs = restFor(ex)
@@ -144,10 +153,33 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
     return toggle(i, j, ex, base)
   }
   onRender.current = () => {
-    if (s.timer && timerDone(s.timer, Date.now()) && firing.current !== s.timer.setId) { firing.current = s.timer.setId; beep(); void stopTimer(s.timer.target!) }
-    else if (s.rest && restLeft(s.rest, Date.now()) === 0 && resting.current !== s.rest.setId) { resting.current = s.rest.setId; beep(); void save({ ...s, rest: undefined }) }
+    const now = Date.now()
+    // flash only for a timer that ended just now, not one that ran out while the app was closed
+    const alert = (title: string, sub: string) => { beep(); buzz(); setFlash({ id: now, title, sub }) }
+    if (s.timer && timerDone(s.timer, now) && firing.current !== s.timer.setId) {
+      firing.current = s.timer.setId
+      const at = where(s.timer.setId)
+      if (timerOverMs(s.timer, now) < FRESH_MS) alert("Time's up", at ? `${exOf(s.items[at[0]].exerciseId)?.name ?? 'Set'} set ${at[1] + 1} done` : 'Set done')
+      void stopTimer(s.timer.target!)
+    } else if (s.rest && restLeft(s.rest, now) === 0 && resting.current !== s.rest.setId) {
+      resting.current = s.rest.setId
+      if (restOverMs(s.rest, now) < FRESH_MS) alert('Rest over', 'Next set')
+      void save({ ...s, rest: undefined })
+    }
   }
-  const finish = async () => { setMenu(false); await actions.saveSession(null); if (done) onFinish?.(s.date) }
+  const end = async () => { setOffer(null); await actions.saveSession(null); if (done) onFinish?.(s.date) }
+  /** Before ending, offers to save the workout as a routine, or to update the routine it came from if it went differently. */
+  const finish = async () => {
+    setMenu(false)
+    const routine = s.routineId ? data.routines?.find((r) => r.id === s.routineId) : undefined
+    if (done && routine) {
+      const { items, changes } = routineDiff(routine, s, data.exercises)
+      if (changes.length) return setOffer({ kind: 'update', routine, items, changes })
+    } else if (done) {
+      return setOffer({ kind: 'save', items: routineItems(s, data.exercises) })
+    }
+    await end()
+  }
   const remove = async () => {
     if (!confirm("Delete this workout? Sets you've ticked will be removed. This can't be undone.")) return
     const ids = new Set(s.items.flatMap((it) => it.sets.filter((x) => x.done).map((x) => x.id)))
@@ -187,6 +219,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
                     <select aria-label={`${ex.name} rest`} value={restFor(ex)} onChange={(e) => actions.saveExercise({ ...ex, restSeconds: Number(e.target.value) })}>
                       {[...new Set([...REST_CHOICES, restFor(ex)])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{v ? fmtDuration(v) : 'No rest'}</option>)}
                     </select>
+                    <span aria-hidden="true">{restFor(ex) ? fmtDuration(restFor(ex)) : 'No rest'}</span>
                   </label>
                   <button type="button" className="icon-btn" aria-label={`${ex.name} history`} onClick={() => setHistory(ex)}><IconChartLine size={16} /></button>
                   {guideIdFor(ex) && <button type="button" className="icon-btn" aria-label={`How to do ${ex.name}`} onClick={() => setGuide(ex)}><IconBook2 size={16} /></button>}
@@ -263,8 +296,11 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
         )}
         {adding && <ExercisePicker key="add" mode="single" onClose={() => setAdding(false)} onPick={([ex]) => addExercise(ex)} />}
         {history && <ExerciseHistory key="history" ex={history} before={s.date} onClose={() => setHistory(null)} />}
+        {offer && <RoutineOffer key="offer" offer={offer} sessionName={s.name} exercises={data.exercises} unit={u} onClose={() => setOffer(null)} onSkip={end}
+          onSave={async (r) => { await actions.saveRoutine(r); await end() }} />}
         {guide && <GuideSheet key="guide" guideId={guideIdFor(guide)!} images={guide.images} onClose={() => setGuide(null)} />}
       </AnimatePresence>
+      <TimeUp flash={flash} onDone={clearFlash} />
     </motion.div>
   )
 }

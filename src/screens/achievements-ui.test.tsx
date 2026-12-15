@@ -38,6 +38,7 @@ test('finishing a workout shows the review, with a celebration for a new milesto
   await user.click(await screen.findByRole('button', { name: 'Complete Bench press set 1' }))
   await user.click(screen.getByRole('button', { name: 'Exit workout' }))
   await user.click(await screen.findByRole('button', { name: 'Finish workout' }))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Save as a routine?' })).getByRole('button', { name: 'Not now' }))
 
   const party = await screen.findByRole('dialog', { name: 'Milestone reached' })
   expect(within(party).getByText('100 kg · 2 plates')).toBeInTheDocument()

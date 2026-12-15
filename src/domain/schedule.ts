@@ -43,14 +43,14 @@ export function firstSet(item: PlanItem, ex: Exercise, d: AppData, date: string)
   }
 }
 
-export function startSession(plan: { date: string; name: string; items: PlanItem[] }, d: AppData, now: number): Session {
+export function startSession(plan: { date: string; name: string; items: PlanItem[]; routineId?: string }, d: AppData, now: number): Session {
   const items = plan.items.flatMap((it) => {
     const ex = d.exercises.find((e) => e.id === it.exerciseId)
     if (!ex) return []
     const first = firstSet(it, ex, d, plan.date)
     return [{ exerciseId: ex.id, sets: Array.from({ length: Math.max(1, it.sets) }, (_, i) => (i ? { ...first, id: newSetId() } : first)) }]
   })
-  return { date: plan.date, name: plan.name, startedAt: now, elapsedMs: 0, runningSince: now, items }
+  return { date: plan.date, name: plan.name, startedAt: now, elapsedMs: 0, runningSince: now, items, ...(plan.routineId ? { routineId: plan.routineId } : {}) }
 }
 
 export const elapsed = (s: Session, now: number) => s.elapsedMs + (s.runningSince != null ? now - s.runningSince : 0)

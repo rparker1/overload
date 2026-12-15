@@ -27,6 +27,7 @@ test('first run: welcome → profile → home at level 1 → work out one set �
   await user.click(screen.getByRole('button', { name: 'Complete Squat set 1' }))
   await user.click(screen.getByRole('button', { name: 'Exit workout' }))
   await user.click(await screen.findByRole('button', { name: 'Finish workout' }))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Save as a routine?' })).getByRole('button', { name: 'Not now' }))
 
   await user.click(await screen.findByRole('button', { name: 'Home' }))
   const xp = await screen.findByTestId('xp-total')

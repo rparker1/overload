@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { IconCloud, IconDownload, IconPlus, IconUpload, IconUser } from '@tabler/icons-react'
+import { IconCloud, IconDownload, IconPlus, IconUpload, IconUser, IconX } from '@tabler/icons-react'
 import { useAuth } from '../state/auth'
 import { cloud, type Person } from '../data/cloud'
 import { useMyStats } from '../state/publish'
@@ -12,6 +12,7 @@ import { todayLocal, useStore } from '../state/store'
 import { exportJson } from '../data/backup'
 import { ImportError } from '../data/backup'
 import { RANK_TABLES } from '../data/rankings'
+import { EQUIPMENT_NAME_MAX, addEquipment, equipmentLabel, myEquipment, removeEquipment } from '../data/catalogue'
 import { GUIDE_CREDIT, WGER_CREDIT } from '../data/guides'
 import { bodyweightOn } from '../domain/strength'
 import type { Sex } from '../domain/types'
@@ -134,6 +135,7 @@ export function Settings() {
         </div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => importBackup(e.target.files?.[0])} />
       </Glass>
+      <EquipmentCard />
       <Glass>
         <div className="lb" style={{ marginBottom: 8 }}>Exercises</div>
         {data.exercises.map((e) => <div key={e.id} className="list-row"><span>{e.name}</span><span className="lb">{e.type === 'weighted' ? `${e.repMin}–${e.repMax} reps · +${fmtWeight(u === 'lb' ? 5 * LB : e.incrementKg, u)}` : e.type === 'timed' ? 'time' : e.type === 'distance' ? 'distance and time' : 'reps'}</span></div>)}
@@ -270,6 +272,42 @@ function MyProfile() {
         <button type="button" className="pill glass" onClick={save} disabled={name.trim() === person.displayName}>Save name</button>
       </div>
       {note && <p role="alert" className="auth-error">{note}</p>}
+    </Glass>
+  )
+}
+
+/** The gym's kit: shown as filters in "Add an exercise" and as choices when creating one. */
+function EquipmentCard() {
+  const { data, actions } = useStore()
+  const p = data.profile!
+  const list = myEquipment(p)
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const next = addEquipment(list, name)
+    if (!next) return setError(name.trim() ? `${name.trim()} is already on the list.` : 'Type a name first.')
+    await actions.saveProfile({ ...p, equipment: next })
+    setName(''); setError(null)
+  }
+  return (
+    <Glass>
+      <div className="lb" style={{ marginBottom: 6 }}>Equipment</div>
+      <p className="empty" style={{ marginBottom: 10 }}>What your gym has. Used to filter exercises and when you create one.</p>
+      <ul className="kit-list" aria-label="Your equipment">
+        {list.map((k) => (
+          <li key={k} className="kit-chip">{equipmentLabel(k)}
+            <button type="button" aria-label={`Remove ${equipmentLabel(k)}`} onClick={() => actions.saveProfile({ ...p, equipment: removeEquipment(list, k) })}><IconX size={13} /></button>
+          </li>
+        ))}
+        {!list.length && <li className="empty">Nothing listed.</li>}
+      </ul>
+      <form className="kit-add" onSubmit={add}>
+        <input aria-label="Equipment name" placeholder="e.g. Smith machine" value={name} maxLength={EQUIPMENT_NAME_MAX} autoComplete="off"
+          onChange={(e) => { setName(e.target.value); setError(null) }} />
+        <button type="submit" className="pill glass"><IconPlus size={16} />Add</button>
+      </form>
+      {error && <p className="field-error" role="alert">{error}</p>}
     </Glass>
   )
 }

@@ -152,7 +152,9 @@
 .source { display: block; color: var(--muted); font-size: 13px; line-height: 1.5; padding: 3px 0; text-decoration: none; overflow-wrap: anywhere; }
 .source span { color: var(--accent-2); }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(5,5,6,.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; border-radius: 28px 28px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom) + 20px); background: rgba(22,22,24,.82); }
+/* tall enough for the longest form on a small phone; dvh is the visible height where supported (Safari's bars come and go) */
+.sheet { width: 100%; max-width: 520px; max-height: calc(100vh - env(safe-area-inset-top) - 16px); max-height: calc(100dvh - env(safe-area-inset-top) - 16px); overflow-y: auto; border-radius: 28px 28px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom) + 20px); background: rgba(22,22,24,.82); }
+.sheet-tall { height: calc(100vh - env(safe-area-inset-top) - 16px); height: calc(100dvh - env(safe-area-inset-top) - 16px); }
 .sheet-grip { width: 38px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); margin: 0 auto 10px; }
 .guide-fig { display: grid; place-items: center; height: 230px; margin: 6px 0 12px; border-radius: 20px; background: radial-gradient(circle at 50% 60%, rgba(255,74,28,.22), rgba(255,74,28,0) 65%); }
 .guide-fig img { grid-area: 1 / 1; max-height: 210px; max-width: 100%; filter: drop-shadow(0 0 8px rgba(255,106,61,.35)); }
@@ -260,3 +262,10 @@
 .photo-missing { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; font-size: 11px; text-align: center; color: var(--muted); }
 .photo-full { position: relative; width: 100%; max-height: 62vh; border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.06); }
 .photo-full img { object-fit: contain; }
+.kit-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.kit-chip { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 13px; border-radius: 999px; font-size: 13px; background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); }
+.kit-chip button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--muted); }
+.kit-add { display: flex; gap: 8px; margin-top: 12px; }
+.kit-add input { flex: 1; min-width: 0; background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); border-radius: 14px; padding: 12px 14px; font-size: 16px; outline: none; }
+.kit-add input:focus { border-color: rgba(255,74,28,.6); }
+.kit-add .pill { flex: none; }

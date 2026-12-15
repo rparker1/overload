@@ -4,8 +4,8 @@ import { createPortal } from 'react-dom'
 import { IconX } from '@tabler/icons-react'
 import { spring } from './motion'
 
-/** Bottom sheet shell shared by the workout screens. */
-export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+/** Bottom sheet shell shared by the workout screens. `tall`: full height whatever the content, so a search box and its results stay at the top, clear of the keyboard. */
+export function Sheet({ label, tall, onClose, children }: { label: string; tall?: boolean; onClose: () => void; children: React.ReactNode }) {
   const close = useRef<HTMLButtonElement>(null)
   const latest = useRef(onClose)
   latest.current = onClose
@@ -18,7 +18,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
   }, [])
   return createPortal(
     <motion.div className="sheet-backdrop" style={{ zIndex: 40 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div role="dialog" aria-modal="true" aria-label={label} className="sheet glass"
+      <motion.div role="dialog" aria-modal="true" aria-label={label} className={tall ? 'sheet sheet-tall glass' : 'sheet glass'}
         initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={spring} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grip" />
         <div className="row" style={{ marginBottom: 10 }}>

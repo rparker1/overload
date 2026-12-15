@@ -55,5 +55,11 @@ describe('backup', () => {
   })
   test('importJson rejects negative metres', () =>
     expect(reason(mutate((d) => { d.workouts[0].sets[0].metres = -1 }))).toMatch(/set s1/i))
+  test('round trip keeps the equipment list', () => {
+    const d: AppData = { ...data, profile: { ...data.profile!, equipment: ['barbell', 'Smith machine'] } }
+    expect(importJson(exportJson(d))).toEqual(d)
+  })
+  test('importJson rejects a damaged equipment list', () =>
+    expect(reason(mutate((d) => { d.profile.equipment = ['barbell', 3] }))).toMatch(/equipment/i))
   test('accepts a null profile', () => expect(reason(mutate((d) => { d.profile = null }))).toBe('accepted'))
 })

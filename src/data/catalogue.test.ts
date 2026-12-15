@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import guides from './guides.json'
-import { CATALOGUE, allExercises, filterExercises } from './catalogue'
+import { CATALOGUE, DEFAULT_EQUIPMENT, addEquipment, allExercises, equipmentLabel, filterExercises, myEquipment, removeEquipment } from './catalogue'
 import { SEED_EXERCISES } from './seed'
 import { regionsFor } from '../domain/fatigue'
 import type { Exercise } from '../domain/types'
@@ -40,4 +40,22 @@ test('an exercise without a guide still lights its body part', () => {
   expect(regionsFor(ex, [])?.primary).toEqual(['gluteal'])
   expect(regionsFor({ ...ex, muscle: 'cardio' }, [])).toBeNull()
   expect(regionsFor({ ...ex, guideId: '0122' }, [])).toBeNull() // has a guide that hasn't loaded yet
+})
+
+test('equipment: defaults until changed, names added once, built-ins come back by name', () => {
+  expect(myEquipment(null)).toEqual(DEFAULT_EQUIPMENT)
+  const list = addEquipment(['barbell'], '  Smith   machine ')!
+  expect(list).toEqual(['barbell', 'Smith machine'])
+  expect(addEquipment(list, 'smith machine')).toBeNull()
+  expect(addEquipment(list, 'BARBELL')).toBeNull()
+  expect(addEquipment(list, '   ')).toBeNull()
+  expect(addEquipment(list, 'No equipment')).toBeNull()
+  expect(addEquipment(list, 'x'.repeat(31))).toBeNull()
+  expect(addEquipment(removeEquipment(list, 'barbell'), 'barbell')).toEqual(['Smith machine', 'barbell'])
+  expect(addEquipment([], 'Cardio machine')).toEqual(['cardio-machine'])
+  expect([equipmentLabel('cable'), equipmentLabel('Smith machine')]).toEqual(['Cable', 'Smith machine'])
+})
+test('filters by an equipment name the user added', () => {
+  const smith: Exercise = { id: 'smith-squat', name: 'Smith squat', type: 'weighted', repMin: 8, repMax: 12, incrementKg: 2.5, muscle: 'quads', equipment: 'Smith machine' }
+  expect(names(filterExercises(allExercises([smith]), { equipment: 'Smith machine' }))).toEqual(['Smith squat'])
 })

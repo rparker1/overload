@@ -38,7 +38,7 @@ export function Workout() {
   const routines = data.routines ?? []
   const exOf = (id: string) => data.exercises.find((e) => e.id === id)
   const trainedOn = (d: string) => data.workouts.find((w) => w.date === d && w.sets.some((x) => x.done && !x.warmup))
-  const start = (p: { name: string; items: PlanItem[] }) => actions.saveSession(startSession({ date: today, name: p.name, items: p.items }, data, Date.now()))
+  const start = (p: { name: string; items: PlanItem[]; routineId?: string }) => actions.saveSession(startSession({ date: today, name: p.name, items: p.items, routineId: p.routineId }, data, Date.now()))
 
   const plan = planFor(today, plans, routines)
   const planned = plan && plan.items.length ? plan : null
@@ -133,7 +133,7 @@ export function Workout() {
 
 function DayPanel({ date, adding, setAdding, onStart, onEdit }: {
   date: string; adding: boolean; setAdding: (b: boolean) => void
-  onStart: (p: { name: string; items: PlanItem[] }) => void; onEdit: (e: Editing) => void
+  onStart: (p: { name: string; items: PlanItem[]; routineId?: string }) => void; onEdit: (e: Editing) => void
 }) {
   const { data, today, session, actions } = useStore()
   const plans = data.plans ?? []

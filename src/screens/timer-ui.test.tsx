@@ -39,10 +39,33 @@ test('a time set counts down to its target, then logs it and ticks the set', asy
   expect(screen.queryByRole('timer', { name: 'Plank set 1 timer' })).not.toBeInTheDocument()
 })
 
-test('a timer that ran out while the app was closed logs the target on reopening', async () => {
+test("the end of a time set flashes full screen until tapped", async () => {
+  await db.saveSession(session('plank', set(60)))
+  const user = userEvent.setup()
+  render(<StoreProvider><WorkoutMode /></StoreProvider>)
+  await user.click(await screen.findByRole('button', { name: 'Start timer for Plank set 1' }))
+  now += 63_000
+  const flash = await screen.findByRole('alert', {}, { timeout: 3000 })
+  expect(flash).toHaveTextContent("Time's up")
+  expect(flash).toHaveTextContent('Plank set 1 done')
+  await user.click(flash)
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+})
+
+test('the end of a rest flashes too', async () => {
+  await db.saveSession(session('plank', set(60, { done: true }), { rest: { setId: 's1', target: 90, elapsedMs: 0, runningSince: now } }))
+  render(<StoreProvider><WorkoutMode /></StoreProvider>)
+  await screen.findByRole('timer', { name: 'Rest timer' })
+  now += 90_000
+  expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent('Rest over')
+  await waitFor(() => expect(screen.queryByRole('timer', { name: 'Rest timer' })).not.toBeInTheDocument())
+})
+
+test('a timer that ran out while the app was closed logs the target on reopening, without a flash', async () => {
   await db.saveSession(session('plank', set(60), { timer: { setId: 's1', target: 60, elapsedMs: 0, runningSince: now - 70_000 } }))
   render(<StoreProvider><WorkoutMode /></StoreProvider>)
   await waitFor(async () => expect(await savedSet()).toMatchObject({ seconds: 60, done: true }), { timeout: 3000 })
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 test('with no target it counts up, and Stop logs the time done', async () => {
