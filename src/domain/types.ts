@@ -92,6 +92,8 @@ export interface Session {
   elapsedMs: number
   runningSince: number | null
   items: { exerciseId: string; sets: SessionSet[] }[]
+  /** The routine it was started from, if any: finishing offers to update it, or to save a new one. */
+  routineId?: string
   /** The set timer, if one is running. Same clock shape as the session's: banked ms plus a running stretch. */
   timer?: SetTimer
   /** Rest countdown after a ticked set; same clock shape. */

@@ -116,3 +116,5 @@
   background: radial-gradient(circle at 50% 45%, var(--accent-2), var(--accent) 70%); color: #fff; cursor: pointer; }
 .time-up-title { font-family: var(--font-num); font-size: 52px; line-height: 1; letter-spacing: -0.02em; }
 .time-up-sub { font-size: 17px; opacity: .9; }
+.change-list { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; gap: 6px; font-size: 14px; }
+.change-list li { padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid var(--glass-border); }

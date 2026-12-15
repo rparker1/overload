@@ -69,7 +69,7 @@ export function CreateExercise({ initialName = '', submitLabel = 'Create exercis
       <div className="field"><label className="lb" htmlFor="cx-name">Name</label>
         <input id="cx-name" value={name} maxLength={40} autoComplete="off" onChange={(e) => { setName(e.target.value); setError(null) }} /></div>
       {error && <p className="field-error" role="alert">{error}</p>}
-      <div className="lb" style={{ margin: '12px 0 6px' }}>What do you log?</div>
+      <div className="lb" style={{ margin: '10px 0 6px' }}>What do you log?</div>
       <div className="type-grid" role="group" aria-label="What do you log?">
         {TYPES.map((t) => (
           <button key={t.type} type="button" className={type === t.type ? 'type-card on' : 'type-card'} aria-pressed={type === t.type} onClick={() => setType(t.type)}>
@@ -77,24 +77,24 @@ export function CreateExercise({ initialName = '', submitLabel = 'Create exercis
           </button>
         ))}
       </div>
-      <div className="lb" style={{ margin: '12px 0 6px' }}>Body part</div>
+      <div className="lb" style={{ margin: '10px 0 6px' }}>Body part</div>
       <div className="chips" role="group" aria-label="Body part">
         {BODY_GROUPS.map((g) => (
           <button key={g.key} type="button" className={group === g.key ? 'chip on' : 'chip'} aria-pressed={group === g.key}
             onClick={() => setMuscle(group === g.key ? undefined : GROUP_MUSCLE[g.key])}>{g.label}</button>
         ))}
       </div>
-      <div className="lb" style={{ margin: '12px 0 6px' }}>Equipment</div>
+      <div className="lb" style={{ margin: '10px 0 6px' }}>Equipment</div>
       <div className="chips" role="group" aria-label="Equipment">
         {kit.map((k) => (
           <button key={k} type="button" className={equipment === k ? 'chip on' : 'chip'} aria-pressed={equipment === k}
             onClick={() => setEquipment(equipment === k ? undefined : k)}>{equipmentLabel(k)}</button>
         ))}
       </div>
-      <div className="field" style={{ marginTop: 12 }}><label className="lb" htmlFor="cx-guide">Find a drawing</label>
+      <div className="field" style={{ marginTop: 10 }}><label className="lb" htmlFor="cx-guide">Find a drawing</label>
         <input id="cx-guide" value={find} autoComplete="off" placeholder={guide ? `Linked: ${guide.title}` : 'Search 289 guides (optional)'} onChange={(e) => setFind(e.target.value)} /></div>
       {matches.length > 0 && <div className="suggest">{matches.map((g) => <button key={g.id} type="button" onClick={() => pickGuide(g)}>{g.title}</button>)}</div>}
-      <button type="button" className="btn-primary" style={{ marginTop: 16, width: '100%' }} onClick={save}>{submitLabel}</button>
+      <button type="button" className="btn-primary" style={{ marginTop: 14, width: '100%' }} onClick={save}>{submitLabel}</button>
     </Sheet>
   )
 }
