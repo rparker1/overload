@@ -219,6 +219,7 @@ export function WorkoutMode({ onXp, onFinish }: { onXp?: (xp: number, pr: string
                     <select aria-label={`${ex.name} rest`} value={restFor(ex)} onChange={(e) => actions.saveExercise({ ...ex, restSeconds: Number(e.target.value) })}>
                       {[...new Set([...REST_CHOICES, restFor(ex)])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{v ? fmtDuration(v) : 'No rest'}</option>)}
                     </select>
+                    <span aria-hidden="true">{restFor(ex) ? fmtDuration(restFor(ex)) : 'No rest'}</span>
                   </label>
                   <button type="button" className="icon-btn" aria-label={`${ex.name} history`} onClick={() => setHistory(ex)}><IconChartLine size={16} /></button>
                   {guideIdFor(ex) && <button type="button" className="icon-btn" aria-label={`How to do ${ex.name}`} onClick={() => setGuide(ex)}><IconBook2 size={16} /></button>}

@@ -30,3 +30,19 @@ test('home-screen mode sizes the app and its bottom-anchored parts from the full
     expect(rule(sel), sel).toMatch(/bottom:\s*calc\([^;]*100% - 100vh\)/)
   }
 })
+
+// iPhone zooms the page into any form field whose text is under 16px, and doesn't zoom back out.
+test('no input or select is styled below 16px', () => {
+  const css = ['./ui.css', './workout.css'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
+  const small = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(([, sel, body]) => /\b(input|select|textarea)\b/.test(sel) && /font-size:\s*(\d+(\.\d+)?)px/.test(body) && Number(body.match(/font-size:\s*(\d+(\.\d+)?)px/)[1]) < 16)
+    .map(([, sel]) => sel.trim())
+  expect(small).toEqual([])
+  expect(css).toMatch(/\.rest-pick select\s*\{[^}]*font-size:\s*16px/) // it would otherwise inherit 12px from its label
+})
+
+// The keyboard covers the bottom of the screen, so the exercise picker stays full height and its results start at the top.
+test('the tall sheet fills the visible height', () => {
+  const css = readFileSync(new URL('./ui.css', import.meta.url), 'utf8')
+  expect(css).toMatch(/\.sheet-tall\s*\{[^}]*height:\s*calc\(100dvh/)
+})

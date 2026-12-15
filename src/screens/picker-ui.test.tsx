@@ -153,3 +153,11 @@ test('equipment added in Settings is offered when creating and filtering; remove
   expect(within(picker).getByRole('button', { name: 'Smith squat' })).toBeInTheDocument()
   expect(within(picker).queryByRole('button', { name: 'Squat' })).not.toBeInTheDocument()
 })
+
+test('the picker stays full height so its search results sit above the keyboard', async () => {
+  const user = userEvent.setup()
+  const sheet = await openRoutine(user)
+  const picker = await openPicker(user, sheet)
+  expect(picker).toHaveClass('sheet-tall')
+  expect(sheet).not.toHaveClass('sheet-tall')
+})

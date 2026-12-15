@@ -53,7 +53,7 @@ export function ExercisePicker({ mode, exclude = [], onPick, onClose }:
   )
 
   return (
-    <Sheet label="Add an exercise" onClose={onClose}>
+    <Sheet label="Add an exercise" tall onClose={onClose}>
       <label className="picker-search">
         <IconSearch size={16} aria-hidden="true" />
         <input type="search" aria-label="Search exercises" placeholder="Search exercises" value={q} autoComplete="off" onChange={(e) => setQ(e.target.value)} />

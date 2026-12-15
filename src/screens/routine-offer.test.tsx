@@ -78,7 +78,7 @@ test('"Same again" only shows for an exercise done before', async () => {
   const user = userEvent.setup()
   const { unmount } = render(<StoreProvider><WorkoutMode /></StoreProvider>)
   await user.click(await screen.findByRole('button', { name: 'Complete Bench press set 1' }))
-  expect(await screen.findByLabelText('Bench press set 2 reps')).toHaveValue(10) // still filled in
+  await waitFor(() => expect(screen.getByLabelText('Bench press set 2 reps')).toHaveValue(10)) // still filled in
   expect(screen.queryByText('Same again')).not.toBeInTheDocument()
   unmount()
 
